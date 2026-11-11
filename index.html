@@ -2126,6 +2126,86 @@ td[style*="font-size:11px"]{font-variant-numeric:tabular-nums}
 html[data-theme="dark"]{background:#05070d}
 html[data-theme="light"]{background:#e7ecf5}
 
+/* ==== 06-additions.css ==== */
+/* ============================================================
+   06: Feature additions — dashboard class/month filters,
+       month-by-month dues modal, write-off buttons,
+       sent-alert rows, soft-delete undo bar.
+   ============================================================ */
+
+/* clickable dues stat */
+.stat.stat-click{cursor:pointer}
+.stat.stat-click:active{transform:translateY(0) scale(.99)}
+
+/* month-by-month dues modal rows */
+.mdue-row{margin-bottom:10px;border:1px solid var(--line);border-radius:13px;background:var(--card-bg-2);overflow:hidden}
+.mdue-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;font-family:'Space Grotesk';font-size:13.5px}
+.mdue-students{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}
+.mdue-chip{font-size:10.5px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(255,95,109,.12);border:1px solid rgba(255,95,109,.28);color:var(--bad-ink)}
+.mdue-chip.partial{background:rgba(255,176,32,.12);border-color:rgba(255,176,32,.3);color:var(--warn-ink)}
+
+/* write-off month (yellow) */
+.pay-month-row.status-writeoff{background-image:linear-gradient(90deg,rgba(255,176,32,.15),rgba(255,176,32,0) 44%),var(--card-bg-2)}
+.pay-month-row.status-writeoff::before{background:linear-gradient(180deg,#ffd429,#b26a00)}
+.month-wo-btn{
+  width:30px;height:30px;border-radius:9px;font-size:13px;line-height:1;
+  display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,176,32,.13);border:1px solid rgba(255,176,32,.42);color:var(--warn-ink);
+  transition:transform var(--t-fast) var(--e-out),background var(--t) var(--e-out),box-shadow var(--t) var(--e-out);
+}
+.month-wo-btn:hover{transform:scale(1.06);background:rgba(255,176,32,.26)}
+.month-wo-btn.undo{background:rgba(255,176,32,.3);border-color:rgba(255,176,32,.6)}
+.badge-wo{background:rgba(255,176,32,.16)!important;color:var(--warn-ink)!important;border:1px solid rgba(255,176,32,.4)!important}
+.pay-sum-box.wo::after{background:linear-gradient(180deg,#ffd429,#b26a00)}
+.pay-sum-box.wo .sum-val{color:var(--warn-ink)}
+
+/* sent-alert tab */
+.sent-tag{font-size:10px;color:var(--ok-ink);font-weight:600;font-variant-numeric:tabular-nums}
+.alr-undo{width:26px;height:26px;border-radius:8px;font-size:11px;display:grid;place-items:center;cursor:pointer;background:var(--inset-hard);border:1px solid var(--line);color:var(--muted);transition:color var(--t-fast) var(--e-out),border-color var(--t-fast) var(--e-out)}
+.alr-undo:hover{color:var(--ink);border-color:var(--line-2)}
+
+/* soft-delete presentation (1 hour, device-local cache) */
+tr.deleted-row td{opacity:.5}
+tr.deleted-row td,tr.deleted-row td span,tr.deleted-row td b,tr.deleted-row td div{text-decoration:line-through}
+tr.deleted-row td button{text-decoration:none}
+tr.deleted-row{background:rgba(255,95,109,.04)}
+tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-decoration:none!important;opacity:.85;padding-top:16px}
+.m-card.deleted-card{opacity:.5}
+.m-card.deleted-card .nm{text-decoration:line-through}
+.deleted-divider-card{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 4px 2px}
+.pay-history-item.deleted-item{opacity:.5}
+.pay-history-item.deleted-item .pay-amt,.pay-history-item.deleted-item .pay-info{text-decoration:line-through}
+.class-card.deleted-item{opacity:.5}
+.class-card.deleted-item h4{text-decoration:line-through}
+
+/* undo bar */
+#undoBar{
+  position:fixed;left:50%;bottom:74px;z-index:3150;
+  transform:translateX(-50%);
+  width:min(94vw,560px);
+  padding:11px 13px;border-radius:16px;
+  background:var(--glass-bg);
+  border:1px solid rgba(255,176,32,.45);
+  box-shadow:var(--clay),var(--sh-lg);
+  backdrop-filter:var(--glass-blur);
+  -webkit-backdrop-filter:var(--glass-blur);
+  display:none;
+}
+#undoBar.show{display:block;animation:paneIn .3s var(--e-out)}
+.undo-item{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--ink-2);padding:5px 0}
+.undo-item + .undo-item{border-top:1px dashed var(--line-soft)}
+.undo-item .undo-label{flex:1;min-width:0;text-decoration:line-through;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undo-timer{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
+.undo-rest-btn{
+  min-height:30px;padding:5px 12px;border-radius:9px;font:700 11.5px 'Inter';cursor:pointer;
+  color:#3a2b00;background:linear-gradient(135deg,#ffd429,#ffb020);
+  border:1px solid rgba(255,176,32,.7);box-shadow:0 6px 14px -8px rgba(255,176,32,.8);
+  transition:transform var(--t-fast) var(--e-out),filter var(--t-fast) var(--e-out);
+}
+.undo-rest-btn:hover{filter:brightness(1.06)}
+.undo-rest-btn:active{transform:scale(.97)}
+@media (max-width:600px){#undoBar{bottom:66px;width:min(96vw,560px)}}
+
 /* ---------- Print ---------- */
 @media print{
   .sidebar,.menu-toggle,.theme-pill,.nav-scrim,.orb,.toast,.btn,.icon-btn,.search-bar{display:none!important}
@@ -2232,11 +2312,16 @@ html[data-theme="light"]{background:#e7ecf5}
 </div>
 <div id="monthlyAlertBanner"></div>
 <div class="stats">
-<div class="stat"><div class="label">Students</div><div class="val" id="sTotal">0</div><div class="sub">All classes</div></div>
-<div class="stat"><div class="label">Total Dues</div><div class="val" id="sDues">₹0</div><div class="sub" id="sDuesSub">No pending fees</div></div>
+<div class="stat"><div class="label">Students</div><div class="val" id="sTotal">0</div><div class="sub" id="sTotalSub">All classes</div></div>
+<div class="stat stat-click" onclick="openMonthDueModal()" title="Click to see month-by-month dues" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openMonthDueModal()"><div class="label">Total Dues</div><div class="val" id="sDues">₹0</div><div class="sub" id="sDuesSub">No pending fees</div></div>
 <div class="stat"><div class="label">Total Advance</div><div class="val" id="sAdvance">₹0</div><div class="sub" id="sAdvSub">Extra payments</div></div>
 <div class="stat"><div class="label">Today Att.</div><div class="val" id="sAtt">0%</div><div class="sub" id="sAttSub">Mark attendance</div></div>
-<div class="stat"><div class="label">Classes</div><div class="val" id="sClass">0</div><div class="sub">Active batches</div></div>
+<div class="stat"><div class="label">Classes</div><div class="val" id="sClass">0</div><div class="sub" id="sClassSub">Active batches</div></div>
+</div>
+<div class="search-bar" id="dashFilterBar">
+<select id="dashClassFilter" onchange="onDashFilterChange()" title="Class-wise filter"><option value="">All Classes</option></select>
+<select id="dashMonth" onchange="onDashFilterChange()" title="Month filter"></select>
+<select id="dashYear" onchange="onDashFilterChange()" title="Year filter"></select>
 </div>
 <div class="card">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
@@ -2249,6 +2334,12 @@ html[data-theme="light"]{background:#e7ecf5}
 <div class="tbl-wrap"><table id="dashDueTbl"><thead><tr><th>Student</th><th>Class</th><th>Due</th><th>Action</th></tr></thead><tbody></tbody></table></div>
 <div class="mobile-cards" id="dashDueCards"></div>
 <div id="dashDueEmpty" class="empty-state" style="display:none;padding:30px"><div class="big">🎉</div>All fees are paid!</div>
+</div>
+<div class="card" id="dashMonthCard" style="display:none">
+<h3 style="font-family:'Space Grotesk';font-size:clamp(15px,4vw,18px);margin-bottom:14px" id="dashMonthTitle">📅 Fee Status</h3>
+<div class="tbl-wrap"><table id="dashMonthTbl"><thead><tr><th>Student</th><th>Class</th><th>Paid this month</th><th>Fee status</th><th>Alert</th></tr></thead><tbody></tbody></table></div>
+<div class="mobile-cards" id="dashMonthCards"></div>
+<div id="dashMonthEmpty" class="empty-state" style="display:none;padding:26px"><div class="big">📅</div>No students found for this filter</div>
 </div>
 </section>
 <section class="page" id="students">
@@ -2457,13 +2548,15 @@ html[data-theme="light"]{background:#e7ecf5}
 <div class="card">
 <div class="profile-header" id="profileHeader"></div>
 <div class="profile-tabs">
-<button class="profile-tab active" data-tab="info" onclick="switchProfileTab('info')">ℹ️ Info</button>
+<button class="profile-tab active" data-tab="pay" onclick="switchProfileTab('pay')">💰 Pay</button>
+<button class="profile-tab" data-tab="alerts" onclick="switchProfileTab('alerts')">📨 Sent Alert</button>
 <button class="profile-tab" data-tab="att" onclick="switchProfileTab('att')">📅 Att.</button>
-<button class="profile-tab" data-tab="pay" onclick="switchProfileTab('pay')">💰 Pay</button>
+<button class="profile-tab" data-tab="info" onclick="switchProfileTab('info')">ℹ️ Info</button>
 </div>
-<div class="profile-pane active" id="pane-info"></div>
+<div class="profile-pane active" id="pane-pay"></div>
+<div class="profile-pane" id="pane-alerts"></div>
 <div class="profile-pane" id="pane-att"></div>
-<div class="profile-pane" id="pane-pay"></div>
+<div class="profile-pane" id="pane-info"></div>
 </div>
 </section>
 </main>
@@ -2656,6 +2749,21 @@ html[data-theme="light"]{background:#e7ecf5}
 </div>
 </div>
 </div>
+<div id="undoBar">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:2px">
+<b style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--warn-ink)">🗑️ Recently deleted</b>
+<span style="font-size:10px;color:var(--muted)">undo — 1 hour</span>
+</div>
+<div id="undoItems"></div>
+</div>
+<div class="modal-bg" id="monthDueModal">
+<div class="modal" style="max-height:85vh;overflow:auto">
+<button class="modal-close" onclick="closeModal('monthDueModal')">×</button>
+<h3 id="monthDueTitle">📆 Month-by-Month <span>Dues</span></h3>
+<p style="color:var(--muted);font-size:12px;margin-bottom:14px" id="monthDueScope"></p>
+<div id="monthDueBody"></div>
+</div>
+</div>
 <div class="toast" id="toast"></div>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
 <symbol id="icon-wa" viewBox="0 0 24 24"><path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.297-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></symbol>
@@ -2686,6 +2794,68 @@ let unsubscribe=null,savingTimer=null,isSaving=false,isInitialLoadComplete=false
 let currentAttClass=null,currentProfileId=null,profileMonth=new Date(),autoBackupInterval=null;
 let pendingRoutineClass=null,editingClassDays=[],editingClassTimes={},afterClassSaveCallback=null,confirmCallback=null;
 let isResetMode=false,resetOobCode=null;
+/* ─── Soft delete cache (device-local, 1 hour undo window) ───
+   Deleted items are removed from Firestore/Sheet immediately,
+   but kept in localStorage so the owner can undo within 1 hour.
+   They render faded + strike-through until the hour passes.   */
+const SOFT_DELETE_MS=60*60*1000;
+let softDeleted=[];
+let softDeletedKey='';
+let softDeleteTicker=null;
+function softDeleteStoreKey(){return 'tuitionpro.softdelete.v1.'+(currentUser&&currentUser.uid?currentUser.uid:'anon');}
+function escHtml(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function loadSoftDeleted(){
+softDeletedKey=softDeleteStoreKey();
+try{const v=JSON.parse(localStorage.getItem(softDeletedKey)||'[]');softDeleted=Array.isArray(v)?v:[];}catch(e){softDeleted=[];}
+purgeSoftDeleted();renderUndoBar();
+}
+function persistSoftDeleted(){try{localStorage.setItem(softDeletedKey,JSON.stringify(softDeleted));}catch(e){}}
+function purgeSoftDeleted(){const now=Date.now();const keep=softDeleted.filter(d=>now-d.at<SOFT_DELETE_MS);if(keep.length!==softDeleted.length){softDeleted=keep;persistSoftDeleted();}}
+function recordSoftDelete(type,data,label){softDeleted.push({id:uid(),type:type,at:Date.now(),data:data,label:label});persistSoftDeleted();renderUndoBar();}
+function undoSoftDelete(entryId){
+const idx=softDeleted.findIndex(d=>d.id===entryId);if(idx<0)return;
+const entry=softDeleted[idx];
+try{
+if(entry.type==='student'){
+if(!DB.students.some(x=>x.id===entry.data.id))DB.students.push(entry.data);
+}else if(entry.type==='payment'){
+const s=DB.students.find(x=>x.id===entry.data.sid);
+if(s){if(!s.payments)s.payments=[];if(!s.payments.some(p=>p.id===entry.data.pay.id))s.payments.push(entry.data.pay);}
+}else if(entry.type==='monthpayments'){
+const s=DB.students.find(x=>x.id===entry.data.sid);
+if(s)s.payments=entry.data.payments;
+}else if(entry.type==='class'){
+DB.classes[entry.data.name]=entry.data.cfg;
+(entry.data.movedIds||[]).forEach(sid=>{const st=DB.students.find(x=>x.id===sid);if(st&&st.class==='General')st.class=entry.data.name;});
+}
+}catch(e){console.error('Undo failed:',e);}
+softDeleted.splice(idx,1);persistSoftDeleted();
+renderUndoBar();renderAll();
+if(document.getElementById('profilePage').classList.contains('active')&&currentProfileId){renderProfile();}
+toast('✅ Restored!');
+}
+function ensureSoftDeleteTicker(){
+if(softDeleteTicker)return;
+softDeleteTicker=setInterval(()=>{
+const had=softDeleted.length;
+purgeSoftDeleted();
+if(softDeleted.length!==had){renderAll();if(document.getElementById('profilePage').classList.contains('active')&&currentProfileId)renderProfile();}
+if(softDeleted.length===0){clearInterval(softDeleteTicker);softDeleteTicker=null;}
+renderUndoBar();
+},15000);
+}
+function renderUndoBar(){
+const bar=document.getElementById('undoBar');if(!bar)return;
+purgeSoftDeleted();
+if(!softDeleted.length){bar.classList.remove('show');bar.style.display='none';return;}
+const items=softDeleted.slice().reverse().map(d=>{
+const mins=Math.max(0,Math.ceil((d.at+SOFT_DELETE_MS-Date.now())/60000));
+return `<div class="undo-item"><span class="undo-label">${escHtml(d.label||'')}</span><span class="undo-timer">${mins}m left</span><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')" title="Restore">↩ Undo</button></div>`;
+}).join('');
+document.getElementById('undoItems').innerHTML=items;
+bar.style.display='block';bar.classList.add('show');
+ensureSoftDeleteTicker();
+}
 const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DAY_FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2870,11 +3040,12 @@ document.getElementById('resetScreen').style.display='none';
 document.getElementById('mainApp').classList.add('show');
 document.getElementById('menuToggle').style.display='flex';
 document.getElementById('userEmail').textContent=user.email;
-startCloudSync();startAutoBackupTimer();checkMonthlyReminder();
+startCloudSync();startAutoBackupTimer();checkMonthlyReminder();loadSoftDeleted();
 }else{
 currentUser=null;
 if(unsubscribe){unsubscribe();unsubscribe=null;}
 if(autoBackupInterval){clearInterval(autoBackupInterval);autoBackupInterval=null;}
+softDeleted=[];renderUndoBar();
 document.getElementById('loginScreen').style.display='grid';
 document.getElementById('forgotScreen').style.display='none';
 document.getElementById('resetScreen').style.display='none';
@@ -2885,6 +3056,7 @@ document.getElementById('menuToggle').style.display='none';
 function userDoc(){return db.collection('users').doc(currentUser.uid);}
 function applyUserData(data){
 DB.students=data.students||[];
+DB.students.forEach(s=>{if(!Array.isArray(s.writeOffs))s.writeOffs=[];if(!s.alerts||typeof s.alerts!=='object'||Array.isArray(s.alerts))s.alerts={};});
 DB.classes=data.classes||{};
 DB.settings=Object.assign({backupFreq:'daily',backupTime:'00:00',lastBackup:null,monthlyReminder:true,email:{},upi:{id:'arho065-1@okicici',phone:'9564385573'},sheetBackupUrl:''},data.settings||{});
 DB.settings.email=DB.settings.email||{};
@@ -2986,7 +3158,7 @@ attendanceData.push({studentName:s.name,studentId:s.id,class:s.class,date:date,s
 });
 const payload={
 raw:JSON.stringify(slim),
-students:slim.students.map(s=>({id:s.id,name:s.name,class:s.class,fee:s.fee,admission:"'"+s.admission,mobile:"'"+(s.mobile||''),wa:"'"+(s.wa||''),ig:s.ig||'',payments:(s.payments||[]).map(p=>({amount:p.amount,date:"'"+p.date,note:p.note||''}))})),
+students:slim.students.map(s=>({id:s.id,name:s.name,class:s.class,fee:s.fee,admission:"'"+s.admission,mobile:"'"+(s.mobile||''),wa:"'"+(s.wa||''),ig:s.ig||'',writeOffs:(s.writeOffs||[]).join(', '),payments:(s.payments||[]).map(p=>({amount:p.amount,date:"'"+p.date,note:p.note||''}))})),
 classes:DB.classes,
 dues:dues,
 attendance:attendanceData,
@@ -3026,10 +3198,10 @@ const scriptCode = `function doPost(e){
       else sh1.setName('Students');
     }
     sh1.clear();
-    sh1.appendRow(['SL','Name','Class','Fee','Admission','Mobile','WhatsApp','Instagram','Total Due','Advance','Total Paid']);
+    sh1.appendRow(['SL','Name','Class','Fee','Admission','Mobile','WhatsApp','Instagram','Total Due','Advance','Total Paid','Write-off Months']);
     (data.students||[]).forEach(function(s,i){
       var due=data.dues&&data.dues[s.id]?data.dues[s.id]:{due:0,advance:0,totalPaid:0};
-      sh1.appendRow([i+1,s.name,s.class,s.fee,s.admission,s.mobile,s.wa,s.ig,due.due||0,due.advance||0,due.totalPaid||0]);
+      sh1.appendRow([i+1,s.name,s.class,s.fee,s.admission,s.mobile,s.wa,s.ig,due.due||0,due.advance||0,due.totalPaid||0,s.writeOffs||'']);
     });
 
     // ৩) Classes শীট
@@ -3230,7 +3402,7 @@ attendanceData.push({studentName:s.name,studentId:s.id,class:s.class,date:date,s
 });
 const payload={
 raw:JSON.stringify(slim),
-students:slim.students.map(s=>({id:s.id,name:s.name,class:s.class,fee:s.fee,admission:"'"+s.admission,mobile:"'"+(s.mobile||''),wa:"'"+(s.wa||''),ig:s.ig||'',payments:(s.payments||[]).map(p=>({amount:p.amount,date:"'"+p.date,note:p.note||''}))})),
+students:slim.students.map(s=>({id:s.id,name:s.name,class:s.class,fee:s.fee,admission:"'"+s.admission,mobile:"'"+(s.mobile||''),wa:"'"+(s.wa||''),ig:s.ig||'',writeOffs:(s.writeOffs||[]).join(', '),payments:(s.payments||[]).map(p=>({amount:p.amount,date:"'"+p.date,note:p.note||''}))})),
 classes:DB.classes,
 dues:dues,
 attendance:attendanceData,
@@ -3324,11 +3496,14 @@ const stu={id,name:document.getElementById('stuName').value.trim(),class:documen
 fee:+document.getElementById('stuFee').value,admission:document.getElementById('stuAdm').value,
 mobile:document.getElementById('stuMobile').value.trim(),wa:document.getElementById('stuWa').value.trim(),
 ig:document.getElementById('stuIg').value.trim().replace('@',''),photo:photo||(existing?.photo||''),
-payments:existing?.payments||[],attendance:existing?.attendance||{}};
+payments:existing?.payments||[],attendance:existing?.attendance||{},
+writeOffs:existing&&Array.isArray(existing.writeOffs)?existing.writeOffs.slice():[],
+alerts:existing&&existing.alerts&&typeof existing.alerts==='object'&&!Array.isArray(existing.alerts)?existing.alerts:{}};
 if(existing){DB.students=DB.students.map(x=>x.id===id?stu:x);toast('✅ Updated');}
 else{DB.students.push(stu);toast('🎉 Added');}
 localStorage.setItem('lastUsedClass', stu.class);
-saveToCloud();closeModal('studentModal');renderAll();};
+saveToCloud();closeModal('studentModal');renderAll();
+if(document.getElementById('profilePage').classList.contains('active')&&currentProfileId===id){renderProfile();switchProfileTab(currentProfileTab);}};
 if(photoInput.files[0]){const r=new FileReader();r.onload=ev=>finalize(ev.target.result);r.readAsDataURL(photoInput.files[0]);}
 else finalize(null);
 }
@@ -3349,6 +3524,7 @@ const id=document.getElementById('delStuId').value;
 const s=DB.students.find(x=>x.id===id);
 if(!s)return;
 const name=s.name;
+recordSoftDelete('student',JSON.parse(JSON.stringify(s)),s.name);
 DB.students=DB.students.filter(x=>x.id!==id);
 saveToCloud();
 closeModal('deleteStuModal');
@@ -3357,10 +3533,9 @@ document.getElementById('students').classList.add('active');
 document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
 document.querySelector('.nav-btn[data-page="students"]').classList.add('active');
 renderAll();
-toast('🗑️ '+name+' deleted!');
+toast('🗑️ '+name+' deleted — 1 ঘণ্টার মধ্যে undo করা যাবে');
 }
 function editStudentFromProfile(id){
-document.getElementById('profilePage').classList.remove('active');
 openStudentModal(id);
 }
 function renderDayToggles(){
@@ -3416,9 +3591,11 @@ showConfirm('🗑️ Delete Class',`তুমি কি সত্যিই <b>"$
 ⚠️ এই class-এর routine delete হয়ে যাবে!<br>
 <span style="font-size:11px;opacity:.8">Students-দের class "General" হয়ে যাবে।</span>
 </div>`,()=>{
+const movedIds=DB.students.filter(s=>s.class===name).map(s=>s.id);
+recordSoftDelete('class',{name:name,cfg:JSON.parse(JSON.stringify(DB.classes[name])),movedIds:movedIds},name);
 delete DB.classes[name];
 DB.students.forEach(s=>{if(s.class===name)s.class='General';});
-saveToCloud();renderAll();toast('🗑️ Class deleted');
+saveToCloud();renderAll();toast('🗑️ Class deleted — 1 ঘণ্টার মধ্যে undo করা যাবে');
 });
 }
 function getAllMonths(stu){
@@ -3430,7 +3607,7 @@ let cur=new Date(adm.getFullYear(),adm.getMonth(),1);
 const end=new Date(now.getFullYear(),now.getMonth(),1);
 while(cur<end){
 const ym=`${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}`;
-months.push({ym:ym,m:cur.getMonth(),y:cur.getFullYear(),label:`${MONTH_SHORT[cur.getMonth()]} ${cur.getFullYear()}`,fullLabel:`${MONTH_NAMES[cur.getMonth()]} ${cur.getFullYear()}`});
+months.push({ym:ym,m:cur.getMonth(),y:cur.getFullYear(),label:`${MONTH_SHORT[cur.getMonth()]} ${cur.getFullYear()}`,fullLabel:`${MONTH_NAMES[cur.getMonth()]} ${cur.getFullYear()}`,st:new Date(cur.getFullYear(),cur.getMonth(),1),en:new Date(cur.getFullYear(),cur.getMonth()+1,0)});
 cur.setMonth(cur.getMonth()+1);
 }
 return months;
@@ -3450,7 +3627,7 @@ const startStr=`${MONTH_SHORT[cycleStart.getMonth()]} ${cycleStart.getDate()}`;
 const endStr=`${MONTH_SHORT[cycleEnd.getMonth()]} ${cycleEnd.getDate()}`;
 const label=`${startStr} - ${endStr}`;
 const fullLabel=`${startStr} to ${endStr}, ${cycleEnd.getFullYear()}`;
-months.push({ym:cycleId,m:cycleStart.getMonth(),y:cycleStart.getFullYear(),label:label,fullLabel:fullLabel});
+months.push({ym:cycleId,m:cycleStart.getMonth(),y:cycleStart.getFullYear(),label:label,fullLabel:fullLabel,st:new Date(cycleStart),en:new Date(cycleEnd)});
 i++;
 }
 return months;
@@ -3458,14 +3635,15 @@ return months;
 }
 function buildPaymentDistribution(stu){
 const months=getAllMonths(stu);
+const wOff=new Set(Array.isArray(stu.writeOffs)?stu.writeOffs:[]);
 const payments=(stu.payments||[]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
-const monthDetails=months.map(mo=>({ym:mo.ym,m:mo.m,y:mo.y,label:mo.label,fullLabel:mo.fullLabel,fee:stu.fee,paid:0,due:stu.fee,status:'unpaid',contributions:[]}));
+const monthDetails=months.map(mo=>({ym:mo.ym,m:mo.m,y:mo.y,label:mo.label,fullLabel:mo.fullLabel,fee:stu.fee,paid:0,due:stu.fee,status:'unpaid',contributions:[],writeOff:wOff.has(mo.ym),_s:mo.st,_e:mo.en}));
 let leftover=0;let advance=0;
 payments.forEach(pay=>{
 let remaining=pay.amount+leftover;leftover=0;
 for(let i=0;i<monthDetails.length&&remaining>0;i++){
 const mo=monthDetails[i];
-if(mo.paid>=mo.fee)continue;
+if(mo.paid>=mo.fee||mo.writeOff)continue;
 const needed=mo.fee-mo.paid;
 const applied=Math.min(needed,remaining);
 mo.paid+=applied;
@@ -3474,16 +3652,18 @@ remaining-=applied;
 }
 if(remaining>0){leftover=remaining;}
 });
-monthDetails.forEach(mo=>{mo.due=mo.fee-mo.paid;if(mo.paid>=mo.fee)mo.status='paid';else if(mo.paid>0)mo.status='partial';else mo.status='unpaid';});
+monthDetails.forEach(mo=>{if(mo.writeOff){mo.due=0;mo.status='writeoff';return;}mo.due=mo.fee-mo.paid;if(mo.paid>=mo.fee)mo.status='paid';else if(mo.paid>0)mo.status='partial';else mo.status='unpaid';});
 const totalPaid=payments.reduce((s,p)=>s+(p.amount||0),0);
-const totalFeeDue=months.length*stu.fee;
+const writeOffMonths=monthDetails.filter(m=>m.writeOff);
+const writeOffTotal=writeOffMonths.length*stu.fee;
+const totalFeeDue=months.length*stu.fee-writeOffTotal;
 advance=Math.max(0,leftover);
 const feeDue=Math.max(0,totalFeeDue-totalPaid);
 const fine=getFineTotal(stu);
-return{months:monthDetails,totalFeeDue,totalPaid,feeDue,fine,totalDue:feeDue+fine,totalAdvance:advance,paidMonths:monthDetails.filter(m=>m.status==='paid').length,partialMonths:monthDetails.filter(m=>m.status==='partial').length,unpaidMonths:monthDetails.filter(m=>m.status==='unpaid').length};
+return{months:monthDetails,totalFeeDue,totalPaid,feeDue,fine,totalDue:feeDue+fine,totalAdvance:advance,writeOffCount:writeOffMonths.length,writeOffTotal:writeOffTotal,paidMonths:monthDetails.filter(m=>m.status==='paid').length,partialMonths:monthDetails.filter(m=>m.status==='partial').length,unpaidMonths:monthDetails.filter(m=>m.status==='unpaid').length};
 }
 function getPaymentStatus(stu){return buildPaymentDistribution(stu);}
-function getDueMonths(stu){const ps=getPaymentStatus(stu);return ps.months.filter(m=>m.status!=='paid').map(m=>m.ym);}
+function getDueMonths(stu){const ps=getPaymentStatus(stu);return ps.months.filter(m=>m.status!=='paid'&&m.status!=='writeoff').map(m=>m.ym);}
 function getFineTotal(stu){
 const cls=DB.classes[stu.class];if(!cls||!cls.fineEnabled)return 0;
 const now=new Date();const ym=todayYM();let absent=0;
@@ -3492,6 +3672,133 @@ const key=`${ym}-${String(d).padStart(2,'0')}`;
 if(stu.attendance&&stu.attendance[key]===false&&isTuitionDay(key,stu.class))absent++;
 }
 return absent*cls.fineAmount;
+}
+/* ─── Write-off (fee মাফ) — yellow button flow ─── */
+function toggleWriteOffMonth(sid,ym){
+const s=DB.students.find(x=>x.id===sid);if(!s)return;
+if(!Array.isArray(s.writeOffs))s.writeOffs=[];
+const ps=getPaymentStatus(s);
+const monthInfo=ps.months.find(m=>m.ym===ym);
+const label=monthInfo?monthInfo.label:ym;
+const i=s.writeOffs.indexOf(ym);
+if(i>=0){
+s.writeOffs.splice(i,1);
+toast('↩️ '+label+' write-off removed — fee again due');
+}else{
+s.writeOffs.push(ym);
+toast('🟡 '+label+' fee written off — due ও Sheet-এ আর গোনা হবে না');
+}
+saveToCloud();renderAll();
+if(document.getElementById('profilePage').classList.contains('active')){renderProfilePay();}
+}
+/* ─── Sent-alert records (month-wise, synced with Firestore) ─── */
+function markAlertSent(sid,yms){
+const s=DB.students.find(x=>x.id===sid);if(!s)return;
+if(!s.alerts||typeof s.alerts!=='object'||Array.isArray(s.alerts))s.alerts={};
+const now=Date.now();
+(yms||[]).forEach(ym=>{const e=s.alerts[ym]||{count:0};e.at=now;e.count=(e.count||0)+1;s.alerts[ym]=e;});
+saveToCloud();
+}
+function clearAlertRecord(sid,ym){
+const s=DB.students.find(x=>x.id===sid);if(!s)return;
+if(s.alerts&&s.alerts[ym]){delete s.alerts[ym];saveToCloud();toast('↩️ Alert record reset');}
+if(document.getElementById('profilePage').classList.contains('active')&&document.getElementById('pane-alerts').classList.contains('active'))renderProfileAlerts();
+}
+function recordAlertFromBtn(sid){
+const s=DB.students.find(x=>x.id===sid);if(!s)return;
+markAlertSent(sid,getAlertSelYms(s));
+}
+function sendProfileAlert(sid,ym){
+const s=DB.students.find(x=>x.id===sid);if(!s)return;
+const waNum=(s.wa||s.mobile||'').replace(/\D/g,'');
+if(!waNum){toast('⚠️ No WhatsApp number!');return;}
+markAlertSent(sid,[ym]);
+window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(feeMessage(s,[ym]))}`,'_blank');
+const m=getPaymentStatus(s).months.find(x=>x.ym===ym);
+toast('📨 '+(m?m.label:ym)+' alert marked as sent');
+if(document.getElementById('pane-alerts').classList.contains('active'))renderProfileAlerts();
+}
+function sendProfileAlertAll(sid){
+const s=DB.students.find(x=>x.id===sid);if(!s)return;
+const dueYms=getPaymentStatus(s).months.filter(m=>m.status!=='paid'&&m.status!=='writeoff').map(m=>m.ym);
+if(!dueYms.length){toast('✅ কোনো due মাস নেই!');return;}
+const waNum=(s.wa||s.mobile||'').replace(/\D/g,'');
+if(!waNum){toast('⚠️ No WhatsApp number!');return;}
+markAlertSent(sid,dueYms);
+window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(feeMessage(s,dueYms))}`,'_blank');
+toast('📨 All due months marked as sent');
+if(document.getElementById('pane-alerts').classList.contains('active'))renderProfileAlerts();
+}
+/* ─── Dashboard: class + month/year filters ─── */
+function renderDashFilterOptions(){
+const mSel=document.getElementById('dashMonth');if(!mSel)return;
+const curM=mSel.value;
+mSel.innerHTML='<option value="">All Months</option>'+MONTH_NAMES.map((n,i)=>`<option value="${i}"${curM===String(i)?' selected':''}>${n}</option>`).join('');
+if(curM&&[...mSel.options].some(o=>o.value===curM))mSel.value=curM;
+const ySel=document.getElementById('dashYear');if(!ySel)return;
+const curY=ySel.value;
+const years=new Set(DB.students.map(s=>new Date(s.admission).getFullYear()).filter(y=>!isNaN(y)));
+const nowY=new Date().getFullYear();
+years.add(nowY);
+const min=Math.min(...years),max=Math.max(...years,nowY);
+let opts='';for(let y=max;y>=min;y--)opts+=`<option value="${y}">${y}</option>`;
+ySel.innerHTML=opts;
+if(curY&&years.has(+curY))ySel.value=curY;else ySel.value=String(nowY);
+}
+function onDashFilterChange(){renderDashboard();}
+function getCalMonthFeeStatus(s,y,m0){
+const ps=getPaymentStatus(s);
+const mStart=new Date(y,m0,1),mEnd=new Date(y,m0+1,0,23,59,59);
+const ym=`${y}-${String(m0+1).padStart(2,'0')}`;
+const hits=ps.months.filter(mo=>(mo._s&&mo._e)?(mo._s<=mEnd&&mo._e>=mStart):(mo.ym===ym));
+if(!hits.length)return{applies:false,status:'none',due:0};
+const wo=hits.every(m=>m.status==='writeoff');
+const allPaid=hits.every(m=>m.status==='paid'||m.status==='writeoff');
+const due=hits.reduce((t,m)=>t+m.due,0);
+const paidAmt=hits.reduce((t,m)=>t+m.paid,0);
+return{applies:true,status:wo?'writeoff':(allPaid?'paid':(paidAmt>0?'partial':'unpaid')),due:due,hits:hits};
+}
+function renderDashMonthCard(scope){
+const cardEl=document.getElementById('dashMonthCard');if(!cardEl)return;
+const mVal=(document.getElementById('dashMonth')&&document.getElementById('dashMonth').value)||'';
+if(mVal===''){cardEl.style.display='none';return;}
+const y=+((document.getElementById('dashYear')&&document.getElementById('dashYear').value)||new Date().getFullYear());
+const m0=+mVal;
+cardEl.style.display='';
+document.getElementById('dashMonthTitle').textContent='📅 Fee Status — '+MONTH_NAMES[m0]+' '+y;
+const rows=scope.map(s=>{
+const st=getCalMonthFeeStatus(s,y,m0);
+const paidIn=(s.payments||[]).filter(p=>{const d=new Date(p.date);return d.getFullYear()===y&&d.getMonth()===m0;}).reduce((t,p)=>t+(p.amount||0),0);
+return{s:s,st:st,paidIn:paidIn};
+}).sort((a,b)=>{
+const pr=v=>v==='unpaid'?0:v==='partial'?1:v==='writeoff'?2:v==='paid'?3:4;
+if(pr(a.st.status)!==pr(b.st.status))return pr(a.st.status)-pr(b.st.status);
+if((b.st.due||0)!==(a.st.due||0))return (b.st.due||0)-(a.st.due||0);
+return a.s.name.localeCompare(b.s.name);
+});
+const badge=st=>{switch(st.status){case 'paid':return '<span class="badge badge-ok">✅ Paid</span>';case 'partial':return `<span class="badge badge-partial">⚠️ ₹${(st.due||0).toLocaleString('en-IN')} বাকি</span>`;case 'unpaid':return `<span class="badge badge-due">❌ ₹${(st.due||0).toLocaleString('en-IN')} বাকি</span>`;case 'writeoff':return '<span class="badge badge-wo">🟡 Write-off</span>';default:return '<span class="badge" style="opacity:.6">—</span>';}};
+document.querySelector('#dashMonthTbl tbody').innerHTML=rows.map(r=>`<tr><td><div style="display:flex;align-items:center;gap:10px">${photoHTML(r.s)}<b style="cursor:pointer" onclick="openProfile('${r.s.id}','pay')">${r.s.name}</b></div></td><td><span class="badge badge-class">${r.s.class}</span></td><td>${r.paidIn>0?'₹'+r.paidIn.toLocaleString('en-IN'):'—'}</td><td>${badge(r.st)}</td><td>${alertButtons(r.s)}</td></tr>`).join('');
+document.getElementById('dashMonthCards').innerHTML=rows.map(r=>`<div class="m-card">${photoHTML(r.s)}<div class="body"><div class="nm" onclick="openProfile('${r.s.id}','pay')">${r.s.name}</div><div class="meta" style="margin-top:6px"><span class="badge badge-class">${r.s.class}</span>${badge(r.st)}<span>${r.paidIn>0?'₹'+r.paidIn.toLocaleString('en-IN')+' paid':'no payment'}</span></div><div class="actions">${alertButtons(r.s)}</div></div></div>`).join('');
+document.getElementById('dashMonthEmpty').style.display=rows.length?'none':'block';
+}
+function openMonthDueModal(){
+const cf=(document.getElementById('dashClassFilter')&&document.getElementById('dashClassFilter').value)||'';
+const scope=cf?DB.students.filter(s=>s.class===cf):DB.students;
+document.getElementById('monthDueScope').textContent=(cf?('Class: '+cf+' • '):'')+scope.length+' student(s)';
+const body=document.getElementById('monthDueBody');
+const perMonth=new Map();
+scope.forEach(s=>{getPaymentStatus(s).months.forEach(m=>{
+if(m.status!=='paid'&&m.status!=='writeoff'&&m.due>0){
+const e=perMonth.get(m.ym)||{sortKey:(m.ym.indexOf('cyc_')===0?m.ym.slice(4):m.ym+'-01'),label:m.fullLabel,total:0,items:[]};
+e.total+=m.due;e.items.push({name:s.name,due:m.due,partial:m.status==='partial'});
+perMonth.set(m.ym,e);
+}});});
+const rows=[...perMonth.values()].sort((a,b)=>a.sortKey<b.sortKey?1:-1);
+if(!rows.length){body.innerHTML='<div class="empty-state" style="padding:26px"><div class="big">🎉</div>All fees are paid!</div>';}
+else{
+body.innerHTML=rows.map(e=>`<div class="mdue-row"><div class="mdue-head"><b>${e.label}</b><span class="badge badge-due">₹${e.total.toLocaleString('en-IN')}</span></div><div class="mdue-students">${e.items.slice(0,60).map(it=>`<span class="mdue-chip${it.partial?' partial':''}">${it.partial?'⚠️':'❌'} ${escHtml(it.name)} • ₹${it.due}</span>`).join('')}${e.items.length>60?`<span style="font-size:10px;color:var(--muted);align-self:center">+${e.items.length-60} more</span>`:''}</div></div>`).join('');
+}
+document.getElementById('monthDueModal').classList.add('show');
 }
 function openPaymentModal(sid){
 const s=DB.students.find(x=>x.id===sid);if(!s)return;
@@ -3551,8 +3858,9 @@ ${p.note?`<div style="font-size:11px;color:var(--muted);margin-top:4px">📝 ${p
 <div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:10px;margin-top:10px">
 <span style="font-size:12px;color:#fca5a5">⚠️ Fee calculation পরিবর্তন হবে!</span>
 </div>`,()=>{
+recordSoftDelete('payment',{sid:sid,pay:JSON.parse(JSON.stringify(p))},'₹'+p.amount+' • '+s.name);
 s.payments=(s.payments||[]).filter(p=>p.id!==payId);
-saveToCloud();toast('🗑️ Payment deleted');renderAll();
+saveToCloud();toast('🗑️ Payment deleted — 1 ঘণ্টার মধ্যে undo করা যাবে');renderAll();
 if(document.getElementById('profilePage').classList.contains('active')){renderProfilePay();}
 });
 }
@@ -3561,6 +3869,7 @@ const s=DB.students.find(x=>x.id===sid);if(!s)return;
 const ps=getPaymentStatus(s);
 const monthInfo=ps.months.find(m=>m.ym===ym);if(!monthInfo)return;
 if(monthInfo.status==='paid'){openDeleteMonthPayment(sid,ym);return;}
+if(monthInfo.status==='writeoff'){toggleWriteOffMonth(sid,ym);return;}
 const needed=monthInfo.fee-monthInfo.paid;
 if(!s.payments)s.payments=[];
 s.payments.push({id:uid(),amount:needed,date:todayISO(),note:`Quick pay: ${monthInfo.label}`});
@@ -3587,6 +3896,7 @@ const ym=document.getElementById('deletePayYm').value;
 const s=DB.students.find(x=>x.id===sid);if(!s)return;
 const ps=getPaymentStatus(s);
 const monthInfo=ps.months.find(m=>m.ym===ym);if(!monthInfo)return;
+recordSoftDelete('monthpayments',{sid:sid,payments:JSON.parse(JSON.stringify(s.payments||[]))},s.name+' • '+monthInfo.label);
 const payIdsToRemove=new Set(monthInfo.contributions.map(c=>c.payId));
 const newPayments=[];
 (s.payments||[]).forEach(pay=>{
@@ -3611,10 +3921,12 @@ if(dashSel[sid]===true)dashSel[sid]=false;else dashSel[sid]=true;
 renderDashboard();
 }
 function toggleAllDashSel(on){
-DB.students.forEach(s=>{if(getPaymentStatus(s).totalDue>0){dashSel[s.id]=on?true:false;}});
+const cf=(document.getElementById('dashClassFilter')?.value)||'';
+const scope=cf?DB.students.filter(s=>s.class===cf):DB.students;
+scope.forEach(s=>{if(getPaymentStatus(s).totalDue>0){dashSel[s.id]=on?true:false;}});
 renderDashboard();
 }
-function getDueMonthsInfo(s){return getPaymentStatus(s).months.filter(m=>m.status!=='paid');}
+function getDueMonthsInfo(s){return getPaymentStatus(s).months.filter(m=>m.status!=='paid'&&m.status!=='writeoff');}
 function getAlertSelYms(s){
 const due=getDueMonthsInfo(s);
 const sel=alertMonthSel[s.id];
@@ -3645,7 +3957,7 @@ function feeMessage(s,forcedYms){
 const ps=getPaymentStatus(s);
 const upi=DB.settings.upi||{};
 const upiId=upi.id||'';
-const dueMonths=ps.months.filter(m=>m.status!=='paid');
+const dueMonths=ps.months.filter(m=>m.status!=='paid'&&m.status!=='writeoff');
 let unpaidMonths=dueMonths;
 let selOnly=false;
 const selYms=forcedYms||getAlertSelYms(s);
@@ -3718,7 +4030,7 @@ const smsLink=s.mobile?`sms:${s.mobile}?body=${encodeURIComponent(msg)}`:'#';
 const callLink=s.mobile?`tel:${s.mobile}`:'#';
 const igLink=s.ig?`https://instagram.com/${s.ig}`:'#';
 let html='<div class="action-row">';
-if(waNum&&hasMo)html+=`<a class="icon-btn wa" href="${waLink}" target="_blank" title="WhatsApp Alert"><svg viewBox="0 0 24 24"><use href="#icon-wa"/></svg></a>`;
+if(waNum&&hasMo)html+=`<a class="icon-btn wa" href="${waLink}" target="_blank" onclick="recordAlertFromBtn('${s.id}')" title="WhatsApp Alert"><svg viewBox="0 0 24 24"><use href="#icon-wa"/></svg></a>`;
 else if(waNum)html+=`<a class="icon-btn wa" href="javascript:void(0)" onclick="toast('⚠️ সব মাস uncheck করা! Alert পাঠাতে অন্তত একটা মাসের ঘরে টিক দাও')" style="opacity:.4" title="WhatsApp Alert"><svg viewBox="0 0 24 24"><use href="#icon-wa"/></svg></a>`;
 if(s.mobile)html+=`<a class="icon-btn sms" href="${smsLink}" title="SMS"><svg viewBox="0 0 24 24"><use href="#icon-sms"/></svg></a>`;
 if(s.mobile)html+=`<a class="icon-btn call" href="${callLink}" title="Call"><svg viewBox="0 0 24 24"><use href="#icon-call"/></svg></a>`;
@@ -3794,35 +4106,39 @@ setTimeout(()=>{window.open('https://wa.me/'+waNum+'?text='+encodeURIComponent(m
 toast('📥 QR Downloaded! WhatsApp-এ attach করুন');
 }
 function renderAll(){
-renderDashboard();renderStudents();renderAttClassGrid();renderFees();renderClasses();loadEmailSettings();loadSheetUrl();
+renderDashFilterOptions();renderDashboard();renderStudents();renderAttClassGrid();renderFees();renderClasses();loadEmailSettings();loadSheetUrl();
 const classes=Object.keys(DB.classes);
-['classFilter','feeClass'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const cur=el.value;
+['classFilter','feeClass','dashClassFilter'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const cur=el.value;
 el.innerHTML='<option value="">All Classes</option>'+classes.map(c=>`<option ${cur===c?'selected':''}>${c}</option>`).join('');});
 if(document.getElementById('attStep2').style.display!=='none'&&currentAttClass)renderAttendanceDay();
 }
 function renderDashboard(){
 document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-document.getElementById('sTotal').textContent=DB.students.length;
-document.getElementById('sClass').textContent=new Set(DB.students.map(s=>s.class)).size;
+const cf=(document.getElementById('dashClassFilter')&&document.getElementById('dashClassFilter').value)||'';
+const scope=cf?DB.students.filter(s=>s.class===cf):DB.students;
+document.getElementById('sTotal').textContent=scope.length;
+document.getElementById('sTotalSub').textContent=cf?('Class: '+cf):'All classes';
+document.getElementById('sClass').textContent=new Set(scope.map(s=>s.class)).size;
+document.getElementById('sClassSub').textContent=cf?'Filtered view':'Active batches';
 let totalDue=0,totalAdvance=0,dueStudents=[];
-DB.students.forEach(s=>{
+scope.forEach(s=>{
 const ps=getPaymentStatus(s);
 if(ps.totalDue>0){totalDue+=ps.totalDue;dueStudents.push({s,ps});}
 if(ps.totalAdvance>0)totalAdvance+=ps.totalAdvance;
 });
 document.getElementById('sDues').textContent='₹'+totalDue.toLocaleString('en-IN');
-document.getElementById('sDuesSub').textContent=dueStudents.length+' pending';
+document.getElementById('sDuesSub').textContent=dueStudents.length+' pending • tap: month view';
 document.getElementById('sAdvance').textContent='₹'+totalAdvance.toLocaleString('en-IN');
-document.getElementById('sAdvSub').textContent=DB.students.filter(s=>getPaymentStatus(s).totalAdvance>0).length+' students';
+document.getElementById('sAdvSub').textContent=scope.filter(s=>getPaymentStatus(s).totalAdvance>0).length+' students';
 const t=todayISO();let present=0,marked=0;
-DB.students.forEach(s=>{if(s.attendance[t]!==undefined&&isTuitionDay(t,s.class)){marked++;if(s.attendance[t])present++;}});
+scope.forEach(s=>{if(s.attendance[t]!==undefined&&isTuitionDay(t,s.class)){marked++;if(s.attendance[t])present++;}});
 document.getElementById('sAtt').textContent=(marked?Math.round(present/marked*100):0)+'%';
 document.getElementById('sAttSub').textContent=marked?`${present}/${marked} present`:'Not marked';
 const tbody=document.querySelector('#dashDueTbl tbody');tbody.innerHTML='';
 dueStudents.sort((a,b)=>b.ps.totalDue-a.ps.totalDue).slice(0,1000).forEach(({s,ps})=>{
-tbody.innerHTML+=`<tr><td><div style="display:flex;align-items:center;gap:10px"><input type="checkbox" class="stu-check" ${isDashSel(s.id)?'checked':''} onchange="toggleDashSel('${s.id}')" onclick="event.stopPropagation()"/>${photoHTML(s)}<div style="min-width:0"><b style="cursor:pointer" onclick="openProfile('${s.id}')">${s.name}</b>${monthChipsHTML(s)}</div></div></td><td><span class="badge badge-class">${s.class}</span></td><td><span class="badge badge-due">₹${ps.totalDue.toLocaleString('en-IN')}</span>${ps.fine>0?`<div style="font-size:10px;color:var(--muted);margin-top:2px">incl. ₹${ps.fine} fine</div>`:''}</td><td>${alertButtons(s)}</td></tr>`;});
+tbody.innerHTML+=`<tr><td><div style="display:flex;align-items:center;gap:10px"><input type="checkbox" class="stu-check" ${isDashSel(s.id)?'checked':''} onchange="toggleDashSel('${s.id}')" onclick="event.stopPropagation()"/>${photoHTML(s)}<div style="min-width:0"><b style="cursor:pointer" onclick="openProfile('${s.id}')">${s.name}</b>${monthChipsHTML(s)}</div></div></td><td><span class="badge badge-class">${s.class}</span></td><td><span class="badge badge-due" style="cursor:pointer" onclick="openProfile('${s.id}','pay')" title="Month-by-month due">₹${ps.totalDue.toLocaleString('en-IN')}</span>${ps.fine>0?`<div style="font-size:10px;color:var(--muted);margin-top:2px">incl. ₹${ps.fine} fine</div>`:''}</td><td>${alertButtons(s)}</td></tr>`;});
 const cards=document.getElementById('dashDueCards');
-cards.innerHTML=dueStudents.sort((a,b)=>b.ps.totalDue-a.ps.totalDue).slice(0,1000).map(({s,ps})=>`<div class="m-card"><input type="checkbox" class="stu-check" style="margin-top:12px" ${isDashSel(s.id)?'checked':''} onchange="toggleDashSel('${s.id}')"/>${photoHTML(s)}<div class="body"><div class="nm" onclick="openProfile('${s.id}')">${s.name}</div>${monthChipsHTML(s)}<div class="meta" style="margin-top:6px"><span class="badge badge-class">${s.class}</span><span class="badge badge-due">₹${ps.totalDue.toLocaleString('en-IN')} due</span></div><div class="actions">${alertButtons(s)}</div></div></div>`).join('');
+cards.innerHTML=dueStudents.sort((a,b)=>b.ps.totalDue-a.ps.totalDue).slice(0,1000).map(({s,ps})=>`<div class="m-card"><input type="checkbox" class="stu-check" style="margin-top:12px" ${isDashSel(s.id)?'checked':''} onchange="toggleDashSel('${s.id}')"/>${photoHTML(s)}<div class="body"><div class="nm" onclick="openProfile('${s.id}')">${s.name}</div>${monthChipsHTML(s)}<div class="meta" style="margin-top:6px"><span class="badge badge-class">${s.class}</span><span class="badge badge-due" style="cursor:pointer" onclick="openProfile('${s.id}','pay')">₹${ps.totalDue.toLocaleString('en-IN')} due</span></div><div class="actions">${alertButtons(s)}</div></div></div>`).join('');
 const bulkBtn=document.getElementById('bulkAlertBtn');
 const selWrap=document.getElementById('dashSelAllWrap');
 const nSel=dueStudents.filter(x=>isDashSel(x.s.id)).length;
@@ -3836,6 +4152,7 @@ document.getElementById('dashSelAllLbl').textContent=master.checked?'Unselect Al
 }else{bulkBtn.style.display='none';selWrap.style.display='none';}
 document.getElementById('dashDueEmpty').style.display=dueStudents.length?'none':'block';
 document.getElementById('dashDueTbl').style.display=dueStudents.length?'':'none';
+renderDashMonthCard(scope);
 }
 function renderStudents(){
 if(Object.keys(DB.classes).length===0){DB.classes['General']={days:[],times:{},fineEnabled:false,fineAmount:10,feeCycle:'calendar_month'};saveToCloud();}
@@ -3859,6 +4176,8 @@ statusBadge=`<span class="badge badge-advance">💰 ₹${ps.totalAdvance.toLocal
 statusBadge=`<span class="badge badge-due">₹${ps.totalDue.toLocaleString('en-IN')}<br>${ps.unpaidMonths} mo due</span>`;
 }else if(ps.partialMonths>0){
 statusBadge=`<span class="badge badge-partial">⚠️ ₹${ps.feeDue}<br>Partial</span>`;
+}else if(ps.writeOffCount>0){
+statusBadge=`<span class="badge badge-wo">🟡 ${ps.writeOffCount} mo<br>Write-off</span>`;
 }else{
 statusBadge=`<span class="badge badge-ok">✅ Clear</span>`;
 }
@@ -3881,12 +4200,19 @@ statusBadge=`<span class="badge badge-advance">💰 ₹${ps.totalAdvance.toLocal
 statusBadge=`<span class="badge badge-due">₹${ps.totalDue.toLocaleString('en-IN')} due</span>`;
 }else if(ps.partialMonths>0){
 statusBadge=`<span class="badge badge-partial">⚠️ Partial</span>`;
+}else if(ps.writeOffCount>0){
+statusBadge=`<span class="badge badge-wo">🟡 W-off</span>`;
 }else{
 statusBadge=`<span class="badge badge-ok">✅ Clear</span>`;
 }
 return `<div class="m-card">${photoHTML(s,false,true)}<div class="body"><div class="nm" onclick="openProfile('${s.id}')">${s.name}</div>${monthChipsHTML(s)}<div class="meta" style="margin-top:6px"><span class="badge badge-class">${s.class}</span>${statusBadge}<span>${formatDateShort(s.admission)}</span></div><div class="actions">${alertButtons(s)}</div></div></div>`;
 }).join('');
-document.getElementById('stuEmpty').style.display=list.length?'none':'block';
+const delStuEntries=softDeleted.filter(d=>d.type==='student');
+if(delStuEntries.length){
+tbody.innerHTML+='<tr class="deleted-divider"><td colspan="7">🗑️ Recently deleted — 1 ঘণ্টার মধ্যে undo করা যাবে</td></tr>'+delStuEntries.map(d=>{const ds=d.data;return `<tr class="deleted-row"><td>—</td><td><b>${escHtml(ds.name)}</b></td><td><span class="badge badge-class">${escHtml(ds.class||'')}</span></td><td>${formatDateShort(ds.admission)}</td><td><span class="badge badge-wo">Deleted</span></td><td style="font-size:11px;color:var(--muted)">${escHtml(ds.mobile||'—')}</td><td><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></td></tr>`;}).join('');
+document.getElementById('studentsCards').innerHTML+='<div class="deleted-divider-card">🗑️ Recently deleted — 1 ঘণ্টার মধ্যে undo করা যাবে</div>'+delStuEntries.map(d=>{const ds=d.data;return `<div class="m-card deleted-card"><div class="body" style="flex:1"><div class="nm">${escHtml(ds.name)}</div><div class="meta" style="margin-top:6px"><span class="badge badge-class">${escHtml(ds.class||'')}</span><span class="badge badge-wo">Deleted</span></div><div class="actions"><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></div></div></div>`;}).join('');
+}
+document.getElementById('stuEmpty').style.display=(list.length||delStuEntries.length)?'none':'block';
 }
 function renderAttClassGrid(){
 const grid=document.getElementById('attClassGrid');const classes=Object.keys(DB.classes);
@@ -3948,7 +4274,7 @@ if(!s.attendance)s.attendance={};
 if(val===null)delete s.attendance[date];else s.attendance[date]=val;
 saveToCloud();renderAttendanceDay();renderDashboard();
 }
-function openProfile(id,tab='info'){
+function openProfile(id,tab='pay'){
 currentProfileId=id;profileMonth=new Date();
 document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
 document.getElementById('profilePage').classList.add('active');
@@ -3973,16 +4299,21 @@ document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
 document.querySelector('.nav-btn[data-page="students"]').classList.add('active');
 window.scrollTo({top:0,behavior:'smooth'});
 }
+let currentProfileTab='pay';
 function switchProfileTab(tab){
+currentProfileTab=tab;
 document.querySelectorAll('.profile-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
 document.querySelectorAll('.profile-pane').forEach(p=>p.classList.remove('active'));
 document.getElementById('pane-'+tab).classList.add('active');
 if(tab==='att')renderProfileAtt();
 if(tab==='pay')renderProfilePay();
+if(tab==='alerts')renderProfileAlerts();
 if(tab==='info')renderProfileInfo();
 }
 function renderProfile(){
 const s=DB.students.find(x=>x.id===currentProfileId);if(!s)return;
+document.getElementById('profilePageTitle').innerHTML=s.name.split(' ')[0]+' <span>Profile</span>';
+document.getElementById('profilePageSub').textContent=s.class+' • ₹'+s.fee+'/mo';
 document.getElementById('profileHeader').innerHTML=`
 ${photoHTML(s,true,false)}
 <div class="info"><h3>${s.name}</h3><div style="color:var(--muted);font-size:12px"><span class="badge badge-class">${s.class}</span> • ₹${s.fee}/mo</div></div>`;
@@ -4027,7 +4358,7 @@ ${upi.phone?`<div class="upi-row"><div class="lbl">Phone</div><div class="val">$
 function alertParents(sid){
 const s=DB.students.find(x=>x.id===sid);if(!s)return;
 const waNum=(s.wa||s.mobile||'').replace(/\D/g,'');
-if(waNum)window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(feeMessage(s))}`,'_blank');
+if(waNum){markAlertSent(sid,getAlertSelYms(s));window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(feeMessage(s))}`,'_blank');}
 else toast('⚠️ No WhatsApp/Mobile saved');
 }
 function renderProfileAtt(){
@@ -4075,6 +4406,7 @@ let html=`
 <div class="pay-sum-box fee"><div class="sum-label">Monthly Fee</div><div class="sum-val">₹${s.fee}</div></div>
 <div class="pay-sum-box paid"><div class="sum-label">Total Paid</div><div class="sum-val">₹${ps.totalPaid.toLocaleString('en-IN')}</div></div>
 <div class="pay-sum-box due"><div class="sum-label">Total Due</div><div class="sum-val">₹${ps.totalDue.toLocaleString('en-IN')}</div></div>
+${ps.writeOffCount>0?`<div class="pay-sum-box wo"><div class="sum-label">Write-off</div><div class="sum-val">₹${ps.writeOffTotal.toLocaleString('en-IN')}</div></div>`:''}
 ${ps.totalAdvance>0?`<div class="pay-sum-box advance"><div class="sum-label">Advance</div><div class="sum-val">₹${ps.totalAdvance.toLocaleString('en-IN')}</div></div>`:''}
 </div>
 <button class="btn btn-primary" style="width:100%;margin-bottom:18px" onclick="openPaymentModal('${s.id}')">💰 Record New Payment</button>
@@ -4083,7 +4415,7 @@ if(ps.totalAdvance>0){
 html+=`<div class="advance-banner"><div class="adv-icon">💰</div><div class="adv-info"><div class="adv-label">Advance Balance</div><div class="adv-amt">₹${ps.totalAdvance.toLocaleString('en-IN')}</div><div class="adv-desc">Will auto-apply to next month's fee</div></div></div>`;
 }
 html+=`<h4 style="font-family:'Space Grotesk';margin:14px 0 10px;font-size:15px">📅 Month-by-Month Status</h4>
-<p style="font-size:11px;color:var(--muted);margin-bottom:12px">💡 Click tick ✓ to mark as paid, click trash 🗑️ to remove payment</p>`;
+<p style="font-size:11px;color:var(--muted);margin-bottom:12px">💡 ✓ = paid • 🟡 = write-off (মাফ) • 🗑️ = remove payment</p>`;
 const monthsReversed=[...ps.months].reverse();
 monthsReversed.forEach(m=>{
 let statusClass='status-'+m.status;
@@ -4094,17 +4426,21 @@ statusInfo=`<span class="badge badge-ok">✅ ₹${m.fee} PAID</span>${payDate?`<
 tickClass='paid';tickIcon='✓';
 }else if(m.status==='partial'){
 statusInfo=`<span class="badge badge-partial">⚠️ ₹${m.paid}/₹${m.fee}</span><span class="pay-due-tag">₹${m.due} বাকি</span>`;
-tickClass='unpaid';tickIcon='○';
+}else if(m.status==='writeoff'){
+statusInfo=`<span class="badge badge-wo">🟡 WRITE-OFF</span><span class="pay-due-tag" style="color:var(--warn-ink)">₹${m.fee} মাফ</span>`;
 }else{
 statusInfo=`<span class="badge badge-due">❌ ₹${m.fee} বাকি</span>`;
-tickClass='unpaid';tickIcon='○';
 }
-const delBtn=m.status!=='unpaid'?`<button class="month-del-btn" onclick="event.stopPropagation();openDeleteMonthPayment('${s.id}','${m.ym}')" title="Delete payment">🗑️</button>`:'';
-html+=`<div class="pay-month-row ${statusClass}" onclick="quickMarkMonthPaid('${s.id}','${m.ym}')" style="cursor:pointer">
+const delBtn=(m.status!=='unpaid'&&m.status!=='writeoff')?`<button class="month-del-btn" onclick="event.stopPropagation();openDeleteMonthPayment('${s.id}','${m.ym}')" title="Delete payment">🗑️</button>`:'';
+const woBtn=m.status==='writeoff'
+?`<button class="month-wo-btn undo" onclick="event.stopPropagation();toggleWriteOffMonth('${s.id}','${m.ym}')" title="Undo write-off — ফি আবার due-তে ফিরবে">↩</button>`
+:`<button class="month-wo-btn" onclick="event.stopPropagation();toggleWriteOffMonth('${s.id}','${m.ym}')" title="Write-off — এই মাসের ফি মাফ, due ও Google Sheet-এ আর গোনা হবে না">🟡</button>`;
+html+=`<div class="pay-month-row ${statusClass}" onclick="${m.status==='writeoff'?`toggleWriteOffMonth('${s.id}','${m.ym}')`:`quickMarkMonthPaid('${s.id}','${m.ym}')`}" style="cursor:pointer">
 <div class="ym">${m.label}</div>
 <div class="status-info">${statusInfo}</div>
 <div class="month-actions">
-<button class="month-tick-btn ${tickClass}" onclick="event.stopPropagation();quickMarkMonthPaid('${s.id}','${m.ym}')" title="${m.status==='paid'?'Click to delete':'Click to mark paid'}">${tickIcon}</button>
+${m.status!=='writeoff'?`<button class="month-tick-btn ${tickClass}" onclick="event.stopPropagation();quickMarkMonthPaid('${s.id}','${m.ym}')" title="${m.status==='paid'?'Click to delete':'Click to mark paid'}">${tickIcon}</button>`:''}
+${woBtn}
 ${delBtn}
 </div>
 </div>`;
@@ -4127,7 +4463,53 @@ html+=`<div class="pay-history-item">
 }else{
 html+=`<div style="text-align:center;padding:20px;color:var(--muted);font-size:12px;margin-top:20px">💳 No payments recorded yet</div>`;
 }
+const delPays=softDeleted.filter(d=>d.type==='payment'&&d.data.sid===s.id);
+if(delPays.length){
+html+=`<div class="deleted-divider-card" style="margin-top:16px">🗑️ Recently deleted payments — undo (1h)</div>`;
+delPays.forEach(d=>{const dp=d.data.pay;html+=`<div class="pay-history-item deleted-item"><div class="pay-amt">₹${dp.amount.toLocaleString('en-IN')}</div><div class="pay-info"><div class="pay-date">📅 ${formatDateShort(dp.date)}</div><div class="pay-note">${dp.note?'📝 '+escHtml(dp.note):'—'}</div></div><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></div>`;});
+}
 document.getElementById('pane-pay').innerHTML=html;
+}
+function renderProfileAlerts(){
+const s=DB.students.find(x=>x.id===currentProfileId);if(!s)return;
+const ps=getPaymentStatus(s);
+const alerts=s.alerts||{};
+const sentTotal=Object.keys(alerts).length;
+let lastAt=0;Object.values(alerts).forEach(a=>{if(a&&a.at>lastAt)lastAt=a.at;});
+const waNum=(s.wa||s.mobile||'').replace(/\D/g,'');
+let html=`
+<div class="info-grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin-bottom:14px">
+<div class="info-item"><div class="lbl">Alerts Sent</div><div class="val">${sentTotal}</div></div>
+<div class="info-item"><div class="lbl">Last Sent</div><div class="val" style="font-size:13px">${lastAt?new Date(lastAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'—'}</div></div>
+<div class="info-item"><div class="lbl">Due Months</div><div class="val">${ps.months.filter(m=>m.status!=='paid'&&m.status!=='writeoff').length}</div></div>
+</div>
+<button class="btn btn-wa" style="width:100%;margin-bottom:6px" onclick="${waNum?`sendProfileAlertAll('${s.id}')`:`toast('⚠️ No WhatsApp number!')`}">📱 Send Alert — All Due Months</button>
+<p style="font-size:11px;color:var(--muted);margin-bottom:14px">💡 WhatsApp খুললেই ওই মাসের alert "Sent" হিসেবে রেকর্ড হবে • ↩ দিয়ে রেকর্ড রিসেট</p>
+<h4 style="font-family:'Space Grotesk';margin:10px 0 10px;font-size:15px">📅 Month-wise Alert Status</h4>`;
+const monthsReversed=[...ps.months].reverse();
+if(!monthsReversed.length){html+=`<div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">📅 No months yet</div>`;}
+monthsReversed.forEach(m=>{
+const a=alerts[m.ym];
+const sentTag=a?`<span class="sent-tag">✅ Sent${a.count>1?' ×'+a.count:''} • ${new Date(a.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span>`:`<span style="font-size:10px;color:var(--muted)">⚪ Not sent</span>`;
+let statusBadge;
+if(m.status==='paid')statusBadge=`<span class="badge badge-ok">✅ Paid</span>`;
+else if(m.status==='partial')statusBadge=`<span class="badge badge-partial">⚠️ ₹${m.due} বাকি</span>`;
+else if(m.status==='writeoff')statusBadge=`<span class="badge badge-wo">🟡 Write-off</span>`;
+else statusBadge=`<span class="badge badge-due">❌ ₹${m.due} বাকি</span>`;
+let action='';
+if(m.status==='writeoff'){action=`<span style="font-size:10px;color:var(--muted)">no alert</span>`;}
+else if(m.status==='paid'){action=`<span style="font-size:10px;color:var(--ok-ink)">clear</span>`;}
+else if(waNum){action=`<button class="month-wo-btn wa" style="background:rgba(37,211,102,.14);border-color:rgba(37,211,102,.45);color:#25d366" onclick="event.stopPropagation();sendProfileAlert('${s.id}','${m.ym}')" title="WhatsApp alert — শুধু এই মাস">💬</button>`;}
+else{action=`<span style="font-size:10px;color:var(--muted)">no WA</span>`;}
+const undoSent=a?`<button class="alr-undo" onclick="event.stopPropagation();clearAlertRecord('${s.id}','${m.ym}')" title="Reset sent record">↩</button>`:'';
+const rowClass=m.status==='paid'?'status-paid':m.status==='partial'?'status-partial':m.status==='writeoff'?'status-writeoff':'status-unpaid';
+html+=`<div class="pay-month-row ${rowClass}" style="cursor:default">
+<div class="ym">${m.label}</div>
+<div class="status-info">${statusBadge}${sentTag}</div>
+<div class="month-actions">${action}${undoSent}</div>
+</div>`;
+});
+document.getElementById('pane-alerts').innerHTML=html;
 }
 function renderFees(){
 if(Object.keys(DB.classes).length===0){DB.classes['General']={days:[],times:{},fineEnabled:false,fineAmount:10,feeCycle:'calendar_month'};saveToCloud();}
@@ -4149,6 +4531,7 @@ else statusBadge=`<span class="badge badge-ok">✅ Clear</span>`;
 let breakdown=`${ps.paidMonths} paid`;
 if(ps.partialMonths>0)breakdown+=` • ${ps.partialMonths} partial`;
 if(ps.unpaidMonths>0)breakdown+=` • ${ps.unpaidMonths} due`;
+if(ps.writeOffCount>0)breakdown+=` • ${ps.writeOffCount} w-off`;
 return`<tr>
 <td><div style="display:flex;align-items:center;gap:10px">${photoHTML(s,false,true)}<b style="cursor:pointer" onclick="openProfileAndRecordPayment('${s.id}')">${s.name}</b></div></td>
 <td><span class="badge badge-class">${s.class}</span></td>
@@ -4165,7 +4548,7 @@ if(hasAdvance)statusBadge=`<span class="badge badge-advance">💰 ₹${ps.totalA
 else if(ps.unpaidMonths>0)statusBadge=`<span class="badge badge-due">${ps.unpaidMonths} mo due</span>`;
 else if(ps.partialMonths>0)statusBadge=`<span class="badge badge-partial">${ps.partialMonths} partial</span>`;
 else statusBadge=`<span class="badge badge-ok">✅ Clear</span>`;
-return`<div class="m-card">${photoHTML(s,false,true)}<div class="body" style="flex:1"><div class="nm" onclick="openProfileAndRecordPayment('${s.id}')">${s.name}</div><div class="meta"><span class="badge badge-class">${s.class}</span>${statusBadge}</div><div style="margin:8px 0;font-size:11px;color:var(--muted)">Paid: ${ps.paidMonths} • Partial: ${ps.partialMonths} • Due: ${ps.unpaidMonths}${ps.fine>0?` • Fine ₹${ps.fine}`:''}</div><div style="font-family:'Space Grotesk';font-weight:700;font-size:18px;color:${isDue?'#fca5a5':'#6ee7b7'}">₹${ps.totalDue.toLocaleString('en-IN')}</div><div class="actions" style="margin-top:8px">${alertButtons(s)}</div></div></div>`;}).join('');
+return`<div class="m-card">${photoHTML(s,false,true)}<div class="body" style="flex:1"><div class="nm" onclick="openProfileAndRecordPayment('${s.id}')">${s.name}</div><div class="meta"><span class="badge badge-class">${s.class}</span>${statusBadge}</div><div style="margin:8px 0;font-size:11px;color:var(--muted)">Paid: ${ps.paidMonths} • Partial: ${ps.partialMonths} • Due: ${ps.unpaidMonths}${ps.writeOffCount>0?` • ${ps.writeOffCount} w-off`:''}${ps.fine>0?` • Fine ₹${ps.fine}`:''}</div><div style="font-family:'Space Grotesk';font-weight:700;font-size:18px;color:${isDue?'#fca5a5':'#6ee7b7'}">₹${ps.totalDue.toLocaleString('en-IN')}</div><div class="actions" style="margin-top:8px">${alertButtons(s)}</div></div></div>`;}).join('');
 }
 function openBulkQueue(){
 const items=[];let noWa=0,noMo=0;
@@ -4210,7 +4593,7 @@ btn.href=`https://wa.me/${it.waNum}?text=${encodeURIComponent(feeMessage(it.s,it
 }
 function bqOpen(){
 const q=bulkQueue;
-if(q.idx<q.items.length){q.sent++;q.idx++;setTimeout(renderBulkQueueStep,400);}
+if(q.idx<q.items.length){const it=q.items[q.idx];markAlertSent(it.s.id,it.selYms);q.sent++;q.idx++;setTimeout(renderBulkQueueStep,400);}
 }
 function bqSkip(){
 const q=bulkQueue;
@@ -4225,6 +4608,8 @@ const daysText=cfg.days&&cfg.days.length?cfg.days.map(d=>{const t=getDayTime(nam
 const cycleText=cfg.feeCycle==='admission_day'?'🔄 Rolling Cycle':'📅 Calendar Month';
 return`<div class="class-card"><div style="flex:1;min-width:200px"><h4 style="font-family:'Space Grotesk';font-size:clamp(14px,4vw,17px)">${name}</h4><div style="font-size:11px;color:var(--muted);margin-top:4px">👥 ${count} students</div><div style="font-size:11px;color:var(--muted);margin-top:2px">📅 ${daysText}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">💰 ₹${cfg.fineAmount}/day ${cfg.fineEnabled?'<span style="color:#6ee7b7">ON</span>':'<span style="color:#94a3b8">OFF</span>'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${cycleText}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-ghost" onclick="openClassModal('${name.replace(/'/g,"\\'")}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteClass('${name.replace(/'/g,"\\'")}')">🗑️</button></div></div>`;}).join('')
 +(entries.length===0?'<div class="empty-state"><div class="big">🏫</div>Add a class</div>':'');
+const delCls=softDeleted.filter(d=>d.type==='class');
+if(delCls.length){card.innerHTML+='<div class="deleted-divider-card">🗑️ Recently deleted classes — undo (1h)</div>'+delCls.map(d=>`<div class="class-card deleted-item"><div style="flex:1;min-width:200px"><h4 style="font-family:'Space Grotesk';font-size:clamp(14px,4vw,17px)">${escHtml(d.data.name)}</h4><div style="font-size:11px;color:var(--muted);margin-top:4px">Undo করলে class ও ছাত্রদের assignment ফিরে আসবে</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></div></div>`).join('');}
 }
 function backupNow(){
 DB.settings.lastBackup=new Date().toISOString();saveToCloud();
@@ -4236,11 +4621,11 @@ document.getElementById('lastBackup').textContent=new Date().toLocaleString('en-
 function backupExcel(){
 if(!DB.students.length){toast('⚠️ No students yet!');return;}
 let csv='\uFEFF';
-csv+='SL,Name,Class,Monthly Fee,Admission Date,Mobile,WhatsApp,Instagram,Total Fee Due,Total Paid,Fee Due,Advance,Fine,Total Due\n';
+csv+='SL,Name,Class,Monthly Fee,Admission Date,Mobile,WhatsApp,Instagram,Total Fee Due,Total Paid,Fee Due,Advance,Fine,Write-off,Total Due\n';
 DB.students.forEach((s,i)=>{const ps=getPaymentStatus(s);
 const name='"'+s.name.replace(/"/g,'""')+'"';const cls='"'+s.class.replace(/"/g,'""')+'"';
 const mob='"'+(s.mobile||'')+'"';const wa='"'+(s.wa||'')+'"';const ig='"'+(s.ig||'')+'"';
-csv+=`${i+1},${name},${cls},${s.fee},"${s.admission}",${mob},${wa},${ig},${ps.totalFeeDue},${ps.totalPaid},${ps.feeDue},${ps.totalAdvance},${ps.fine},${ps.totalDue}\n`;});
+csv+=`${i+1},${name},${cls},${s.fee},"${s.admission}",${mob},${wa},${ig},${ps.totalFeeDue},${ps.totalPaid},${ps.feeDue},${ps.totalAdvance},${ps.fine},${ps.writeOffTotal||0},${ps.totalDue}\n`;});
 csv+='\n=== CLASSES ===\nClass Name,Days,Fine Per Day,Fine Enabled\n';
 Object.entries(DB.classes).forEach(([name,cfg])=>{const days=(cfg.days||[]).map(d=>DAY_NAMES[d]).join(' ');
 csv+=`"${name}","${days}",${cfg.fineAmount||0},${cfg.fineEnabled?'Yes':'No'}\n`;});
@@ -4285,6 +4670,8 @@ if(!p.id)p.id=uid();
 return p;
 });
 }else{s.payments=[];}
+if(!Array.isArray(s.writeOffs))s.writeOffs=[];
+if(!s.alerts||typeof s.alerts!=='object'||Array.isArray(s.alerts))s.alerts={};
 if(!s.attendance||typeof s.attendance!=='object')s.attendance={};
 });
 if(!DB.classes||Object.keys(DB.classes).length===0){
@@ -4399,7 +4786,7 @@ toast('❌ Copy failed');
 }
 document.body.removeChild(ta);
 }
-document.addEventListener('DOMContentLoaded',function(){setupNavigation();});
+document.addEventListener('DOMContentLoaded',function(){setupNavigation();loadSoftDeleted();});
 </script>
 <script id="tp-theme-controller">
 /* ============================================================
