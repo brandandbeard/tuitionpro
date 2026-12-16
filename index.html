@@ -2164,7 +2164,7 @@ html[data-theme="light"]{background:#e7ecf5}
 .alr-undo{width:26px;height:26px;border-radius:8px;font-size:11px;display:grid;place-items:center;cursor:pointer;background:var(--inset-hard);border:1px solid var(--line);color:var(--muted);transition:color var(--t-fast) var(--e-out),border-color var(--t-fast) var(--e-out)}
 .alr-undo:hover{color:var(--ink);border-color:var(--line-2)}
 
-/* soft-delete presentation (1 hour, device-local cache) */
+/* soft-delete presentation (30 days, device-local cache) */
 tr.deleted-row td{opacity:.5}
 tr.deleted-row td,tr.deleted-row td span,tr.deleted-row td b,tr.deleted-row td div{text-decoration:line-through}
 tr.deleted-row td button{text-decoration:none}
@@ -2518,7 +2518,7 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 </div>
 </section>
 <section class="page" id="recycle">
-<div class="page-head"><div><h2>Recycle <span>Bin</span></h2><p>Deleted items — ১ ঘণ্টার মধ্যে Restore করা যাবে</p></div></div>
+<div class="page-head"><div><h2>Recycle <span>Bin</span></h2><p>Deleted items — ৩০ দিনের মধ্যে Restore করা যাবে</p></div></div>
 <div class="card" id="recycleList"></div>
 </section>
 <section class="page" id="stopped">
@@ -2528,7 +2528,7 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 <div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
 <button class="btn btn-ghost btn-sm" onclick="backToStoppedList()">← All Stopped</button>
 <span id="stoppedBatchTitle" style="font-family:'Space Grotesk';font-weight:700;font-size:16px"></span>
-<button class="btn btn-success btn-sm" id="stoppedRestartBtn">▶️ Restart</button>
+<button class="btn btn-success btn-sm" id="stoppedRestartBtn">▶️ Restart</button><button class="btn btn-ghost btn-sm" id="stoppedCopyBtn" title="এই ব্যাচের স্টুডেন্টদের কপি করে নতুন ক্লাস বানাও">📋 Copy → New</button>
 </div>
 <div class="card" id="stoppedBatchStudents"></div>
 </div>
@@ -2818,11 +2818,11 @@ let unsubscribe=null,savingTimer=null,isSaving=false,isInitialLoadComplete=false
 let currentAttClass=null,currentProfileId=null,profileMonth=new Date(),autoBackupInterval=null;
 let pendingRoutineClass=null,editingClassDays=[],editingClassTimes={},afterClassSaveCallback=null,confirmCallback=null;
 let isResetMode=false,resetOobCode=null;
-/* ─── Soft delete cache (device-local, 1 hour undo window) ───
+/* ─── Soft delete cache (device-local, 30-day undo window) ───
    Deleted items are removed from Firestore/Sheet immediately,
-   but kept in localStorage so the owner can undo within 1 hour.
-   They render faded + strike-through until the hour passes.   */
-const SOFT_DELETE_MS=60*60*1000;
+   but kept in localStorage so the owner can undo within 30 days.
+   They render faded + strike-through until the window passes.   */
+const SOFT_DELETE_MS=30*24*60*60*1000;
 let softDeleted=[];
 let softDeletedKey='';
 let softDeleteTicker=null;
@@ -2880,9 +2880,9 @@ if(!softDeleted.length){el.innerHTML='<div class="empty-state"><div class="big">
 const icons={student:'👤',payment:'💰',monthpayments:'📅',class:'🏫'};
 const names={student:'Student',payment:'Payment',monthpayments:'Month Payment',class:'Class'};
 el.innerHTML=softDeleted.slice().reverse().map(d=>{
-const mins=Math.max(0,Math.ceil((d.at+SOFT_DELETE_MS-Date.now())/60000));
-return `<div class="m-card"><div class="body" style="flex:1"><div class="nm" style="cursor:default;text-decoration:line-through;opacity:.8">${icons[d.type]||'🗑️'} ${escHtml(d.label||'')}</div><div class="meta"><span class="badge badge-class">${names[d.type]||d.type}</span><span class="badge badge-wo">⏳ ${mins}m left</span><span>Deleted: ${new Date(d.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div><div class="actions"><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Restore</button></div></div></div>`;
-}).join('')+'<p style="font-size:11px;color:var(--muted);margin-top:10px;text-align:center">⚠️ ১ ঘণ্টা পরে স্থায়ীভাবে মুছে যাবে — তার আগে Restore করো</p>';
+const left=Math.max(0,d.at+SOFT_DELETE_MS-Date.now());const _dd=Math.floor(left/86400000),_hh=Math.floor((left%86400000)/3600000),_mm=Math.ceil((left%3600000)/60000);const leftTxt=_dd>0?(_dd+"d "+_hh+"h left"):(_hh>0?(_hh+"h "+_mm+"m left"):(_mm+"m left"));
+return `<div class="m-card"><div class="body" style="flex:1"><div class="nm" style="cursor:default;text-decoration:line-through;opacity:.8">${icons[d.type]||'🗑️'} ${escHtml(d.label||'')}</div><div class="meta"><span class="badge badge-class">${names[d.type]||d.type}</span><span class="badge badge-wo">⏳ ${leftTxt}</span><span>Deleted: ${new Date(d.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div><div class="actions"><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Restore</button></div></div></div>`;
+}).join('')+'<p style="font-size:11px;color:var(--muted);margin-top:10px;text-align:center">⚠️ ৩০ দিন পরে স্থায়ীভাবে মুছে যাবে — তার আগে Restore করো</p>';
 }
 const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DAY_FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -3204,16 +3204,30 @@ status.style.color='#6ee7b7';toast('✅ Backup sent to Google Sheet!');
 }catch(e){status.innerHTML='❌ Failed! '+e.message;status.style.color='#fca5a5';toast('❌ Backup failed');}
 }
 function openSheetGuide(){
-const scriptCode = `function doPost(e){
+const scriptCode = `/**
+ * ══════════════════════════════════════════════════════════════════════
+ *  TuitionPro — Google Apps Script (Sheet Backup + Permanent Archive)
+ *  ধাপ ৮ — Archive support version
+ *
+ *  Setup: Google Sheet → Extensions → Apps Script → পুরোনো কোড মুছে
+ *  এটা পেস্ট করো → Deploy → Manage deployments → ✏️ Edit →
+ *  Version: New version → Deploy
+ *  (নতুন deployment বানাবে না — তাহলে URL বদলে যাবে!)
+ * ══════════════════════════════════════════════════════════════════════
+ */
+
+function doPost(e){
 try{
 var data=JSON.parse(e.postData.contents);
 var ss=SpreadsheetApp.getActiveSpreadsheet();
+
+/* ═══ ARCHIVE MODE — stopped batch-এর permanent backup ═══
+   ARCHIVE_* শীটগুলো কখনো clear/delete/overwrite হয় না */
 if(data.archive){
-var stamp=String(data.backupTime||new Date().toISOString()).slice(0,10);
-var safe=String(data.archiveName||'Batch').replace(/[^\\w\\- ]/g,'').trim().slice(0,40)||'Batch';
-var aName='ARCHIVE_'+safe+'_'+stamp;
+var safe=String(data.archiveName||'Batch').replace(/[^\\w\\- ]/g,'').trim().slice(0,90)||'Batch';
+var aName='ARCHIVE_'+safe;
 var n=2;
-while(ss.getSheetByName(aName)){aName='ARCHIVE_'+safe+'_'+stamp+'_'+n;n++;}
+while(ss.getSheetByName(aName)){aName='ARCHIVE_'+safe+'_'+n;n++;}
 var as=ss.insertSheet(aName);
 var bundle={};
 try{bundle=JSON.parse(data.raw||'{}');}catch(e2){}
@@ -3251,6 +3265,9 @@ if(!idx){idx=ss.insertSheet('ArchiveIndex');idx.appendRow(['Archive Sheet','Batc
 idx.appendRow([aName,data.archiveName||'',data.backupTime||new Date().toISOString()]);
 return ContentService.createTextOutput(JSON.stringify({status:'archived',sheet:aName})).setMimeType(ContentService.MimeType.JSON);
 }
+
+/* ═══ NORMAL BACKUP — শুধু active batch (stopped batch app থেকেই বাদ যায়) ═══
+   নিচের কোড শুধু named live শীটগুলো clear করে — ARCHIVE_* কখনো ছোঁয় না */
 var rawSheet=ss.getSheetByName('RawBackup');
 if(!rawSheet) rawSheet=ss.insertSheet('RawBackup');
 rawSheet.clear();
@@ -3261,6 +3278,7 @@ for(var i=0;i<chunks;i++){
 rawSheet.getRange(i+1,1).setValue('~~'+raw.substring(i*CHUNK,(i+1)*CHUNK));
 }
 rawSheet.getRange(chunks+2,1).setValue('BACKUP_TIME:'+(data.backupTime||new Date().toISOString()));
+
 var sh1=ss.getSheetByName('Students');
 if(!sh1){
 sh1=ss.getSheets()[0];
@@ -3273,6 +3291,7 @@ sh1.appendRow(['SL','Name','Class','Fee','Admission','Mobile','WhatsApp','Instag
 var due=data.dues&&data.dues[s.id]?data.dues[s.id]:{due:0,advance:0,totalPaid:0};
 sh1.appendRow([i+1,s.name,s.class,s.fee,s.admission,s.mobile,s.wa,s.ig,due.due||0,due.advance||0,due.totalPaid||0,s.writeOffs||'']);
 });
+
 var sh2=ss.getSheetByName('Classes');
 if(!sh2) sh2=ss.insertSheet('Classes');
 sh2.clear();
@@ -3283,6 +3302,7 @@ var days=(cfg.days||[]).map(function(d){return ['Sun','Mon','Tue','Wed','Thu','F
 var count=(data.students||[]).filter(function(s){return s.class===name;}).length;
 sh2.appendRow([name,days,cfg.fineAmount||0,cfg.fineEnabled?'Yes':'No',count]);
 });
+
 var sh3=ss.getSheetByName('Payments');
 if(!sh3) sh3=ss.insertSheet('Payments');
 sh3.clear();
@@ -3292,6 +3312,7 @@ sh3.appendRow(['Student','Class','Amount','Date','Note']);
 sh3.appendRow([s.name,s.class,p.amount,p.date,p.note||'']);
 });
 });
+
 var sh4=ss.getSheetByName('Attendance');
 if(!sh4) sh4=ss.insertSheet('Attendance');
 sh4.clear();
@@ -3326,7 +3347,8 @@ return ContentService.createTextOutput(JSON.stringify({error:'no-backup'})).setM
 }catch(err){
 return ContentService.createTextOutput(JSON.stringify({error:err.toString()})).setMimeType(ContentService.MimeType.JSON);
 }
-}`;;
+}
+`;;
 
 // ✅ এই লাইনটি < এবং > চিহ্নগুলোকে HTML এর জন্য সেফ করবে, যাতে কোড না কাটে
 const escapedScriptCode = scriptCode.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -3346,7 +3368,7 @@ const guideHtml=`<div style="padding:20px;max-width:600px">
 <pre id="sheetScriptCode" style="background:rgba(0,0,0,0.4);padding:15px;border-radius:8px;font-size:11px;color:#67e8f9;overflow-x:auto;max-height:350px;white-space:pre;border:1px solid var(--glass-border);line-height:1.5;">` + escapedScriptCode + `</pre>
 </div>
 <p style="font-size:12px;color:var(--muted);margin-top:8px">কোড পেস্ট করার পর 💾 Save করো</p>
-<p style="font-size:12px;color:var(--warn-ink);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:8px;padding:10px;margin-top:10px;line-height:1.6">🔄 <b>আগে থেকেই Apps Script সেটআপ করা থাকলে:</b> পুরনো কোড মুছে এই নতুন কোড পেস্ট করো → 💾 Save → Deploy → <b>Manage deployments</b> → ✏️ Edit → Version: <b>New version</b> → Deploy। নতুন deployment বানাতে হবে না — তাহলে তোমার URL বদলে যাবে আর আবার setup করতে হবে। (নতুন কোড ছাড়া Stopped Batch-এর permanent archive কাজ করবে না!)</p>
+<p style="font-size:12px;color:var(--warn-ink);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:8px;padding:10px;margin-top:10px;line-height:1.6">🔄 <b>আগে থেকেই Apps Script সেটআপ করা থাকলে:</b> পুরনো কোড মুছে এই নতুন কোড পেস্ট করো → 💾 Save → Deploy → <b>Manage deployments</b> → ✏️ Edit → Version: <b>New version</b> → Deploy। নতুন deployment বানাতে হবে না — তাহলে তোমার URL বদলে যাবে আর আবার setup করতে হবে। (নতুন কোড ছাড়া Stopped Batch-এর permanent archive কাজ করবে না!)<br>✅ <b>এই কোডটাই সবশেষ ভার্সন</b> — নতুন সব ফিচার (due view, View Stopped, ৩০ দিনের Recycle Bin, class-এ ক্লিক করে students দেখা) শুধু অ্যাপের update; Apps Script আর বদলাতে হবে না।</p>
 </div>
 <div style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:12px;padding:16px;margin-bottom:14px">
 <h4 style="margin-bottom:8px;color:#a78bfa">🚀 ধাপ ৩: ডিপ্লয় করো</h4>
@@ -3595,7 +3617,7 @@ document.getElementById('students').classList.add('active');
 document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
 document.querySelector('.nav-btn[data-page="students"]').classList.add('active');
 renderAll();
-toast('🗑️ '+name+' Recycle Bin-এ গেছে — ১ ঘণ্টার মধ্যে Restore করা যাবে');
+toast('🗑️ '+name+' Recycle Bin-এ গেছে — ৩০ দিনের মধ্যে Restore করা যাবে');
 }
 function editStudentFromProfile(id){
 openStudentModal(id);
@@ -3645,7 +3667,13 @@ const name=document.getElementById('clsName').value.trim();
 if(!name){toast('⚠️ Name required');return;}
 const orig=document.getElementById('clsOrigName').value;
 const copyFrom=document.getElementById('clsCopyFrom').value;
-if(copyFrom&&DB.classes[name]){toast('⚠️ এই নামে ক্লাস আগে থেকেই আছে! নতুন নাম দাও');return;}
+if(orig!==name&&DB.classes[name]){
+const ex=DB.classes[name];
+if(!ex.stopped){toast('⚠️ এই নামে একটা running ক্লাস আছে! নতুন নাম দাও');return;}
+const t=stopTagFor(name,ex.stoppedAt||todayISO());
+if(!retagClass(name,t)){toast('⚠️ নাম দ্বন্দ্ব হচ্ছে! অন্য নাম দাও');return;}
+toast('📦 পুরোনো stopped ক্লাসের নাম এখন "'+t+'"');
+}
 if(orig&&orig!==name){delete DB.classes[orig];DB.students.forEach(s=>{if(s.class===orig)s.class=name;});}
 const times={};editingClassDays.forEach(d=>{if(editingClassTimes[String(d)])times[String(d)]=editingClassTimes[String(d)];});
 DB.classes[name]={days:[...editingClassDays].sort((a,b)=>a-b),times:times,fineEnabled:document.getElementById('clsFineToggle').classList.contains('on'),fineAmount:+document.getElementById('clsFine').value||10,feeCycle:document.getElementById('clsFeeCycle').value};
@@ -3673,7 +3701,7 @@ const movedIds=DB.students.filter(s=>s.class===name).map(s=>s.id);
 recordSoftDelete('class',{name:name,cfg:JSON.parse(JSON.stringify(DB.classes[name])),movedIds:movedIds},name);
 delete DB.classes[name];
 DB.students.forEach(s=>{if(s.class===name)s.class='General';});
-saveToCloud();renderAll();toast('🗑️ Class Recycle Bin-এ গেছে — ১ ঘণ্টার মধ্যে Restore করা যাবে');
+saveToCloud();renderAll();toast('🗑️ Class Recycle Bin-এ গেছে — ৩০ দিনের মধ্যে Restore করা যাবে');
 });
 }
 function getAllMonths(stu){
@@ -3943,7 +3971,7 @@ ${p.note?`<div style="font-size:11px;color:var(--muted);margin-top:4px">📝 ${p
 </div>`,()=>{
 recordSoftDelete('payment',{sid:sid,pay:JSON.parse(JSON.stringify(p))},'₹'+p.amount+' • '+s.name);
 s.payments=(s.payments||[]).filter(p=>p.id!==payId);
-saveToCloud();toast('🗑️ Payment Recycle Bin-এ গেছে — ১ ঘণ্টার মধ্যে Restore করা যাবে');renderAll();
+saveToCloud();toast('🗑️ Payment Recycle Bin-এ গেছে — ৩০ দিনের মধ্যে Restore করা যাবে');renderAll();
 if(document.getElementById('profilePage').classList.contains('active')){renderProfilePay();}
 });
 }
@@ -4211,15 +4239,43 @@ renderDashboard();
 toast(quickPayMode[sid]?'⚡ Quick Pay ON — মাসের chip-এ ট্যাপ করলেই paid':'📨 Alert mode — মাস select করে alert');
 }
 let currentStoppedClass=null;
+function stopTagFor(name,iso){const d=iso?new Date(iso):new Date();if(!d||isNaN(d.getTime()))return name;return name+' '+d.getFullYear()+' '+MONTH_NAMES[d.getMonth()].toLowerCase()+' '+d.getDate();}
+function retagClass(oldName,newName){if(!DB.classes[oldName]||!newName||newName===oldName||DB.classes[newName])return false;DB.classes[newName]=DB.classes[oldName];delete DB.classes[oldName];DB.students.forEach(s=>{if(s.class===oldName)s.class=newName;});return true;}
+function goToStoppedPage(){
+document.getElementById('profilePage').classList.remove('active');
+document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+const nb=document.querySelector('.nav-btn[data-page="stopped"]');if(nb)nb.classList.add('active');
+document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+document.getElementById('stopped').classList.add('active');
+currentStoppedClass=null;sidebarEl.classList.remove('open');
+window.scrollTo({top:0,behavior:'smooth'});
+renderAll();
+}
+function openClassStudents(name){
+document.getElementById('profilePage').classList.remove('active');
+document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+const nb=document.querySelector('.nav-btn[data-page="students"]');if(nb)nb.classList.add('active');
+document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+document.getElementById('students').classList.add('active');
+const f=document.getElementById('classFilter');if(f)f.value=name;
+sidebarEl.classList.remove('open');
+window.scrollTo({top:0,behavior:'smooth'});
+renderStudents();
+toast('👥 "'+name+'" এর স্টুডেন্ট দেখাচ্ছে — সব দেখতে ফিল্টারে All Classes সিলেক্ট করো');
+}
 function stopClass(name){
 const c=DB.classes[name];if(!c||c.stopped)return;
 const studs=DB.students.filter(s=>s.class===name);
 const due=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
-showConfirm('⏸️ Stop Batch',`<b>"${escHtml(name)}"</b> batch stop করবে?<br><br>• পরের মাস থেকে নতুন due আর বাড়বে না<br>• পুরোনো due (₹${due.toLocaleString('en-IN')}) ও সব ডাটা থেকে যাবে<br>• Students ট্যাব থেকে লুকাবে → Stopped Batches-এ দেখাবে<br>• নতুন Sheet/Email backup-এ এই batch যাবে না; stop-এর মুহূর্তের হিসাব permanent archive-এ সেভ হবে`,()=>{
+const previewTag=stopTagFor(name,todayISO());
+showConfirm('⏸️ Stop Batch',`<b>"${escHtml(name)}"</b> batch stop করবে?<br><br>• পরের মাস থেকে নতুন due আর বাড়বে না<br>• পুরোনো due (₹${due.toLocaleString('en-IN')}) ও সব ডাটা থেকে যাবে<br>• Students ট্যাব থেকে লুকাবে → Stopped Batches-এ দেখাবে<br>• Sheet-এ batch code: <b>"${escHtml(previewTag)}"</b> নামে archive হবে (data find সহজ)<br>• একই নামে নতুন batch বানানো যাবে`,()=>{
 c.stopped=true;c.stoppedAt=todayISO();
+if(!c.baseName)c.baseName=name;
+let finalName=stopTagFor(name,c.stoppedAt);
+if(!retagClass(name,finalName)){let n=2;while(DB.classes[finalName]){finalName=stopTagFor(name,c.stoppedAt)+' '+n;n++;}retagClass(name,finalName);}
 saveToCloud();renderAll();
-archiveStoppedBatch(name);
-toast('⏸️ Batch stopped — ডাটা অক্ষত আছে');
+archiveStoppedBatch(finalName);
+toast('⏸️ Batch stopped — batch code: '+finalName);
 },'stop');
 }
 function restartClass(name){
@@ -4227,8 +4283,10 @@ const c=DB.classes[name];if(!c||!c.stopped)return;
 if(!Array.isArray(c.stopPeriods))c.stopPeriods=[];
 if(c.stoppedAt)c.stopPeriods.push({from:c.stoppedAt,to:todayISO()});
 c.stopped=false;delete c.stoppedAt;
+const base=c.baseName;let shown=name;
+if(base&&base!==name&&!DB.classes[base]){if(retagClass(name,base)){shown=base;delete c.baseName;}}
 saveToCloud();renderAll();
-toast('▶️ '+name+' restarted — বন্ধ সময়ের মাস due-তে গোনা হবে না');
+toast('▶️ '+shown+' restarted — বন্ধ সময়ের মাস due-তে গোনা হবে না');
 }
 async function archiveStoppedBatch(name){
 const c=DB.classes[name];
@@ -4250,17 +4308,14 @@ await emailjs.send(em.serviceId,em.templateId,{to_email:em.toEmail,subject:'📦
 }
 function renderStoppedDueBanner(){
 const wrap=document.getElementById('stoppedDueBanner');if(!wrap)return;
-let html='';
-Object.entries(DB.classes).filter(([n,c])=>c.stopped).forEach(([name,c])=>{
-const studs=DB.students.filter(s=>s.class===name);
-let total=0;const perMonth=new Map();
-studs.forEach(s=>{getPaymentStatus(s).months.forEach(m=>{if(m.status!=='paid'&&m.status!=='writeoff'&&m.due>0){total+=m.due;const e=perMonth.get(m.ym)||{label:m.label,total:0};e.total+=m.due;perMonth.set(m.ym,e);}});});
-if(total<=0)return;
-const esc=name.replace(/'/g,"\\'");
-const chips=[...perMonth.values()].map(e=>`<span class="mo-chip unpaid" style="cursor:default">${e.label} • ₹${e.total.toLocaleString('en-IN')}</span>`).join('');
-html+=`<div class="monthly-banner" style="border-color:rgba(255,176,32,.45);background:linear-gradient(120deg,rgba(255,176,32,.18),rgba(255,95,109,.10)),var(--card-bg-2);cursor:pointer" onclick="openStoppedBatch('${esc}')"><div style="flex:1;min-width:220px"><h4>⏸️ ${escHtml(name)} <span class="badge badge-wo" style="margin-left:6px">Stopped ${formatDateShort(c.stoppedAt)}</span></h4><p>${studs.length} students • মোট বকেয়া <b style="color:var(--bad-ink)">₹${total.toLocaleString('en-IN')}</b></p><div class="mo-chips" style="margin-top:8px">${chips}</div></div><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openStoppedBatch('${esc}')">View →</button></div>`;
+const stopped=Object.entries(DB.classes).filter(([n,c])=>c.stopped);
+let total=0;let stuCount=0;
+stopped.forEach(([name,c])=>{
+const studs=DB.students.filter(s=>s.class===name);stuCount+=studs.length;
+total+=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
 });
-wrap.innerHTML=html;
+if(stopped.length===0||total<=0){wrap.innerHTML='';return;}
+wrap.innerHTML=`<div class="monthly-banner" style="border-color:rgba(255,176,32,.45);background:linear-gradient(120deg,rgba(255,176,32,.18),rgba(255,95,109,.10)),var(--card-bg-2);cursor:pointer" onclick="goToStoppedPage()"><div style="flex:1;min-width:200px"><h4>⏸️ Stopped Batches — বকেয়া</h4><p>${stopped.length} stopped batch • ${stuCount} students • মোট বকেয়া <b style="color:var(--bad-ink)">₹${total.toLocaleString('en-IN')}</b></p><p style="font-size:11px;color:var(--muted);margin-top:2px">View → class-wise due → student-wise due</p></div><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();goToStoppedPage()">View →</button></div>`;
 }
 function renderStoppedPage(){
 const listEl=document.getElementById('stoppedClassList');if(!listEl)return;
@@ -4273,6 +4328,7 @@ const studs=DB.students.filter(s=>s.class===name);
 const total=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
 document.getElementById('stoppedBatchTitle').innerHTML=escHtml(name)+' <span class="badge badge-wo">⏸️ '+formatDateShort(c.stoppedAt)+'</span> <span class="badge badge-due">₹'+total.toLocaleString('en-IN')+' due</span>';
 document.getElementById('stoppedRestartBtn').onclick=()=>restartClass(name);
+const cpb=document.getElementById('stoppedCopyBtn');if(cpb)cpb.onclick=()=>copyClassToNew(name);
 document.getElementById('stoppedBatchStudents').innerHTML=studs.length?studs.map(s=>{
 const ps=getPaymentStatus(s);
 return `<div class="m-card">${photoHTML(s,false,true)}<div class="body"><div class="nm" onclick="openProfile('${s.id}')">${escHtml(s.name)}</div>${monthChipsHTML(s)}<div class="meta" style="margin-top:6px">${ps.totalDue>0?`<span class="badge badge-due">₹${ps.totalDue.toLocaleString('en-IN')} due</span>`:'<span class="badge badge-ok">✅ Clear</span>'}${ps.totalAdvance>0?`<span class="badge badge-advance">💰 ₹${ps.totalAdvance.toLocaleString('en-IN')} adv</span>`:''}</div><div class="actions">${alertButtons(s)}<button class="btn btn-success btn-sm" onclick="openPaymentModal('${s.id}')">💰 Pay</button></div></div></div>`;
@@ -4285,7 +4341,7 @@ const studs=DB.students.filter(s=>s.class===name);
 const total=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
 const esc=name.replace(/'/g,"\\'");
 const yr=c.stoppedAt?new Date(c.stoppedAt).getFullYear():'';
-return `<div class="class-card"><div style="flex:1;min-width:200px;cursor:pointer" onclick="openStoppedBatch('${esc}')"><h4 style="font-family:'Space Grotesk'">⏸️ ${escHtml(name)} <span class="badge badge-wo">Stopped ${yr}</span></h4><div style="font-size:11px;color:var(--muted);margin-top:4px">📅 Stopped: ${formatDateShort(c.stoppedAt)} • 👥 ${studs.length} students</div><div style="margin-top:6px">${total>0?`<span class="badge badge-due">₹${total.toLocaleString('en-IN')} বকেয়া</span>`:'<span class="badge badge-ok">✅ সব পরিশোধিত</span>'}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-ghost" onclick="openStoppedBatch('${esc}')">👥 View</button><button class="btn btn-sm btn-success" onclick="restartClass('${esc}')">▶️ Restart</button></div></div>`;
+return `<div class="class-card"><div style="flex:1;min-width:200px;cursor:pointer" onclick="openStoppedBatch('${esc}')"><h4 style="font-family:'Space Grotesk'">⏸️ ${escHtml(name)} <span class="badge badge-wo">Stopped ${yr}</span></h4><div style="font-size:11px;color:var(--muted);margin-top:4px">📅 Stopped: ${formatDateShort(c.stoppedAt)} • 👥 ${studs.length} students</div><div style="margin-top:6px">${total>0?`<span class="badge badge-due">₹${total.toLocaleString('en-IN')} বকেয়া</span>`:'<span class="badge badge-ok">✅ সব পরিশোধিত</span>'}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-ghost" onclick="openStoppedBatch('${esc}')">👥 View</button><button class="btn btn-sm btn-ghost" onclick="copyClassToNew('${esc}')" title="এই ব্যাচের স্টুডেন্টদের কপি করে নতুন ক্লাস">📋 Copy → New</button><button class="btn btn-sm btn-success" onclick="restartClass('${esc}')">▶️ Restart</button></div></div>`;
 }).join(''):'<div class="empty-state"><div class="big">⏸️</div>কোনো stopped batch নেই</div>';
 }
 }
@@ -4420,8 +4476,8 @@ return `<div class="m-card">${photoHTML(s,false,true)}<div class="body"><div cla
 }).join('');
 const delStuEntries=softDeleted.filter(d=>d.type==='student');
 if(delStuEntries.length){
-tbody.innerHTML+='<tr class="deleted-divider"><td colspan="7">🗑️ Recently deleted — 1 ঘণ্টার মধ্যে undo করা যাবে</td></tr>'+delStuEntries.map(d=>{const ds=d.data;return `<tr class="deleted-row"><td>—</td><td><b>${escHtml(ds.name)}</b></td><td><span class="badge badge-class">${escHtml(ds.class||'')}</span></td><td>${formatDateShort(ds.admission)}</td><td><span class="badge badge-wo">Deleted</span></td><td style="font-size:11px;color:var(--muted)">${escHtml(ds.mobile||'—')}</td><td><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></td></tr>`;}).join('');
-document.getElementById('studentsCards').innerHTML+='<div class="deleted-divider-card">🗑️ Recently deleted — 1 ঘণ্টার মধ্যে undo করা যাবে</div>'+delStuEntries.map(d=>{const ds=d.data;return `<div class="m-card deleted-card"><div class="body" style="flex:1"><div class="nm">${escHtml(ds.name)}</div><div class="meta" style="margin-top:6px"><span class="badge badge-class">${escHtml(ds.class||'')}</span><span class="badge badge-wo">Deleted</span></div><div class="actions"><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></div></div></div>`;}).join('');
+tbody.innerHTML+='<tr class="deleted-divider"><td colspan="7">🗑️ Recently deleted — ৩০ দিনের মধ্যে undo করা যাবে</td></tr>'+delStuEntries.map(d=>{const ds=d.data;return `<tr class="deleted-row"><td>—</td><td><b>${escHtml(ds.name)}</b></td><td><span class="badge badge-class">${escHtml(ds.class||'')}</span></td><td>${formatDateShort(ds.admission)}</td><td><span class="badge badge-wo">Deleted</span></td><td style="font-size:11px;color:var(--muted)">${escHtml(ds.mobile||'—')}</td><td><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></td></tr>`;}).join('');
+document.getElementById('studentsCards').innerHTML+='<div class="deleted-divider-card">🗑️ Recently deleted — ৩০ দিনের মধ্যে undo করা যাবে</div>'+delStuEntries.map(d=>{const ds=d.data;return `<div class="m-card deleted-card"><div class="body" style="flex:1"><div class="nm">${escHtml(ds.name)}</div><div class="meta" style="margin-top:6px"><span class="badge badge-class">${escHtml(ds.class||'')}</span><span class="badge badge-wo">Deleted</span></div><div class="actions"><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></div></div></div>`;}).join('');
 }
 document.getElementById('stuEmpty').style.display=(list.length||delStuEntries.length)?'none':'block';
 }
@@ -4813,18 +4869,17 @@ if(q.idx<q.items.length){q.skipped++;q.idx++;renderBulkQueueStep();}
 function closeBulkQueue(){closeModal('bulkQueueModal');}
 function renderClasses(){
 if(Object.keys(DB.classes).length===0){DB.classes['General']={days:[],times:{},fineEnabled:false,fineAmount:10,feeCycle:'calendar_month'};saveToCloud();}
-const card=document.getElementById('classesCard');const entries=Object.entries(DB.classes);
+const card=document.getElementById('classesCard');
+const entries=Object.entries(DB.classes).filter(([n,c])=>!c.stopped);
+const stoppedCount=Object.values(DB.classes).filter(c=>c.stopped).length;
 card.innerHTML=entries.map(([name,cfg])=>{
 const count=DB.students.filter(s=>s.class===name).length;
 const daysText=cfg.days&&cfg.days.length?cfg.days.map(d=>{const t=getDayTime(name,d);return DAY_NAMES[d]+(t?' '+formatTime12(t):'');}).join(', '):'No routine';
 const cycleText=cfg.feeCycle==='admission_day'?'🔄 Rolling Cycle':'📅 Calendar Month';
 const esc=name.replace(/'/g,"\\'");
-const stopped=!!cfg.stopped;
-const stopBtn=stopped
-?`<button class="btn btn-sm btn-success" onclick="restartClass('${esc}')">▶️ Restart</button>`
-:`<button class="btn btn-sm btn-ghost" onclick="stopClass('${esc}')">⏸️ Stop</button><button class="btn btn-sm btn-ghost" onclick="copyClassToNew('${esc}')" title="স্টুডেন্টদের প্রোফাইল কপি করে নতুন ক্লাস">📋 Copy → New</button>`;
-return`<div class="class-card"${stopped?' style="opacity:.75"':''}><div style="flex:1;min-width:200px"><h4 style="font-family:'Space Grotesk';font-size:clamp(14px,4vw,17px)">${name}${stopped?` <span class="badge badge-wo">⏸️ Stopped ${formatDateShort(cfg.stoppedAt)}</span>`:''}</h4><div style="font-size:11px;color:var(--muted);margin-top:4px">👥 ${count} students</div><div style="font-size:11px;color:var(--muted);margin-top:2px">📅 ${daysText}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">💰 ₹${cfg.fineAmount}/day ${cfg.fineEnabled?'<span style="color:#6ee7b7">ON</span>':'<span style="color:#94a3b8">OFF</span>'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${cycleText}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">${stopBtn}<button class="btn btn-sm btn-ghost" onclick="openClassModal('${esc}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteClass('${esc}')">🗑️</button></div></div>`;}).join('')
-+(entries.length===0?'<div class="empty-state"><div class="big">🏫</div>Add a class</div>':'');
+return`<div class="class-card"><div style="flex:1;min-width:200px;cursor:pointer" onclick="openClassStudents('${esc}')" title="এই ক্লাসের সব স্টুডেন্ট দেখুন"><h4 style="font-family:'Space Grotesk';font-size:clamp(14px,4vw,17px)">${escHtml(name)}</h4><div style="font-size:11px;color:var(--muted);margin-top:4px">👥 ${count} students</div><div style="font-size:11px;color:var(--muted);margin-top:2px">📅 ${daysText}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">💰 ₹${cfg.fineAmount}/day ${cfg.fineEnabled?'<span style="color:#6ee7b7">ON</span>':'<span style="color:#94a3b8">OFF</span>'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${cycleText}</div><div style="font-size:10px;color:#7c9cff;margin-top:4px">👁️ স্টুডেন্ট দেখতে ক্লিক করো</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-ghost" onclick="stopClass('${esc}')">⏸️ Stop</button><button class="btn btn-sm btn-ghost" onclick="copyClassToNew('${esc}')" title="স্টুডেন্টদের প্রোফাইল কপি করে নতুন ক্লাস">📋 Copy → New</button><button class="btn btn-sm btn-ghost" onclick="openClassModal('${esc}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteClass('${esc}')">🗑️</button></div></div>`;}).join('')
++(entries.length===0?'<div class="empty-state"><div class="big">🏫</div>Add a class</div>':'')
++(stoppedCount?`<button class="btn btn-ghost" style="width:100%;margin-top:14px;justify-content:center" onclick="goToStoppedPage()">⏸️ View Stopped Batches (${stoppedCount}) →</button>`:'');
 }
 function backupNow(){
 DB.settings.lastBackup=new Date().toISOString();saveToCloud();
