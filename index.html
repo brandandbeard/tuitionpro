@@ -2215,6 +2215,11 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
   .card,.stat,.class-card,.m-card{box-shadow:none!important;border:1px solid #ddd!important;background:#fff!important}
   .page{display:block!important}
 }
+/* mini quick-pay toggle */
+.toggle.mini{width:36px;height:21px;vertical-align:middle}
+.toggle.mini::after{width:15px;height:15px;top:2px;left:2px}
+.toggle.mini.on::after{transform:translateX(15px)}
+
 </style>
 <script id="tp-theme-boot">
 (function(){try{var k='tuitionpro.theme',s=localStorage.getItem(k),m=(s==='light'||s==='dark')?s:((window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');var r=document.documentElement;r.setAttribute('data-theme',m);r.style.colorScheme=m;var t=document.querySelector('meta[name="theme-color"]');if(t)t.setAttribute('content',m==='light'?'#eef1f8':'#05070d');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
@@ -2288,6 +2293,8 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 <button class="nav-btn" data-page="fees"><span class="ic">💰</span> Fees & Dues</button>
 <button class="nav-btn" data-page="classes"><span class="ic">🏫</span> Classes</button>
 <button class="nav-btn" data-page="backup"><span class="ic">💾</span> Backup</button>
+<button class="nav-btn" data-page="recycle"><span class="ic">🗑️</span> Recycle Bin</button>
+<button class="nav-btn" data-page="stopped"><span class="ic">⏸️</span> Stopped Batches</button>
 <button class="nav-btn" data-page="about"><span class="ic">ℹ️</span> About Us</button>
 <div class="theme-switch-wrap">
 <div class="ts-lbl">Appearance</div>
@@ -2310,6 +2317,7 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 <div><h2>Welcome back, <span>Teacher</span> 👋</h2><p id="todayDate"></p></div>
 <button class="btn btn-primary" onclick="openStudentModal()">➕ Add Student</button>
 </div>
+<div id="stoppedDueBanner"></div>
 <div id="monthlyAlertBanner"></div>
 <div class="stats">
 <div class="stat"><div class="label">Students</div><div class="val" id="sTotal">0</div><div class="sub" id="sTotalSub">All classes</div></div>
@@ -2319,6 +2327,7 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 <div class="stat"><div class="label">Classes</div><div class="val" id="sClass">0</div><div class="sub" id="sClassSub">Active batches</div></div>
 </div>
 <div class="search-bar" id="dashFilterBar">
+<input id="dashSearch" placeholder="🔍 Search student..." oninput="renderDashboard()"/>
 <select id="dashClassFilter" onchange="onDashFilterChange()" title="Class-wise filter"><option value="">All Classes</option></select>
 <select id="dashMonth" onchange="onDashFilterChange()" title="Month filter"></select>
 <select id="dashYear" onchange="onDashFilterChange()" title="Year filter"></select>
@@ -2508,6 +2517,22 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 <button class="btn btn-ghost" style="margin-top:10px" onclick="saveUPISettings()">💾 Save UPI</button>
 </div>
 </section>
+<section class="page" id="recycle">
+<div class="page-head"><div><h2>Recycle <span>Bin</span></h2><p>Deleted items — ১ ঘণ্টার মধ্যে Restore করা যাবে</p></div></div>
+<div class="card" id="recycleList"></div>
+</section>
+<section class="page" id="stopped">
+<div class="page-head"><div><h2>Stopped <span>Batches</span></h2><p>বন্ধ ব্যাচের পুরোনো হিসাব — ডাটা মুছে যায়নি</p></div></div>
+<div id="stoppedListView"><div class="card" id="stoppedClassList"></div></div>
+<div id="stoppedBatchView" style="display:none">
+<div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<button class="btn btn-ghost btn-sm" onclick="backToStoppedList()">← All Stopped</button>
+<span id="stoppedBatchTitle" style="font-family:'Space Grotesk';font-weight:700;font-size:16px"></span>
+<button class="btn btn-success btn-sm" id="stoppedRestartBtn">▶️ Restart</button>
+</div>
+<div class="card" id="stoppedBatchStudents"></div>
+</div>
+</section>
 <section class="page" id="about">
 <div class="page-head"><div><h2>About <span>Us</span></h2></div></div>
 <div class="about-section">
@@ -2664,6 +2689,12 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 <option value="calendar_month">Calendar Month (1st to 30/31)</option>
 </select>
 </div>
+<input type="hidden" id="clsCopyFrom"/>
+<div class="field" id="clsCopyFeeWrap" style="margin-top:14px;display:none">
+<label>👥 Copied Students-এর নতুন Monthly Fee (₹)</label>
+<input type="number" id="clsCopyFee" min="0" placeholder="খালি রাখলে আগের ফি-ই থাকবে"/>
+<p id="clsCopyNote" style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.6"></p>
+</div>
 <div class="field" style="margin-top:14px;display:flex;align-items:center;justify-content:space-between">
 <label style="margin:0">Enable Fine System</label>
 <span class="toggle" id="clsFineToggle" onclick="this.classList.toggle('on')"></span>
@@ -2731,7 +2762,7 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 <button class="modal-close" onclick="closeModal('confirmModal')">×</button>
 <h3 id="confirmTitle">⚠️ Confirm</h3>
 <p style="color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.6" id="confirmMsg"></p>
-<div class="code-box">delete</div>
+<div class="code-box" id="confirmCode">delete</div>
 <div class="field"><input id="confirmInput" placeholder='Type: delete' autocomplete="off"/></div>
 <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
 <button class="btn btn-ghost" onclick="closeModal('confirmModal')">Cancel</button>
@@ -2748,13 +2779,6 @@ tr.deleted-divider td{font-size:10.5px;font-weight:700;letter-spacing:.06em;text
 <button class="btn btn-primary" onclick="closeModal('alertModal')">OK</button>
 </div>
 </div>
-</div>
-<div id="undoBar">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:2px">
-<b style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--warn-ink)">🗑️ Recently deleted</b>
-<span style="font-size:10px;color:var(--muted)">undo — 1 hour</span>
-</div>
-<div id="undoItems"></div>
 </div>
 <div class="modal-bg" id="monthDueModal">
 <div class="modal" style="max-height:85vh;overflow:auto">
@@ -2845,16 +2869,20 @@ renderUndoBar();
 },15000);
 }
 function renderUndoBar(){
-const bar=document.getElementById('undoBar');if(!bar)return;
+const bar=document.getElementById('undoBar');
+if(bar){bar.classList.remove('show');bar.style.display='none';}
+purgeSoftDeleted();renderRecycleBin();
+}
+function renderRecycleBin(){
+const el=document.getElementById('recycleList');if(!el)return;
 purgeSoftDeleted();
-if(!softDeleted.length){bar.classList.remove('show');bar.style.display='none';return;}
-const items=softDeleted.slice().reverse().map(d=>{
+if(!softDeleted.length){el.innerHTML='<div class="empty-state"><div class="big">🗑️</div>Recycle Bin খালি</div>';return;}
+const icons={student:'👤',payment:'💰',monthpayments:'📅',class:'🏫'};
+const names={student:'Student',payment:'Payment',monthpayments:'Month Payment',class:'Class'};
+el.innerHTML=softDeleted.slice().reverse().map(d=>{
 const mins=Math.max(0,Math.ceil((d.at+SOFT_DELETE_MS-Date.now())/60000));
-return `<div class="undo-item"><span class="undo-label">${escHtml(d.label||'')}</span><span class="undo-timer">${mins}m left</span><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')" title="Restore">↩ Undo</button></div>`;
-}).join('');
-document.getElementById('undoItems').innerHTML=items;
-bar.style.display='block';bar.classList.add('show');
-ensureSoftDeleteTicker();
+return `<div class="m-card"><div class="body" style="flex:1"><div class="nm" style="cursor:default;text-decoration:line-through;opacity:.8">${icons[d.type]||'🗑️'} ${escHtml(d.label||'')}</div><div class="meta"><span class="badge badge-class">${names[d.type]||d.type}</span><span class="badge badge-wo">⏳ ${mins}m left</span><span>Deleted: ${new Date(d.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div><div class="actions"><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Restore</button></div></div></div>`;
+}).join('')+'<p style="font-size:11px;color:var(--muted);margin-top:10px;text-align:center">⚠️ ১ ঘণ্টা পরে স্থায়ীভাবে মুছে যাবে — তার আগে Restore করো</p>';
 }
 const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DAY_FULL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -2865,17 +2893,20 @@ const todayYM=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getM
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
 function closeModal(id){document.getElementById(id).classList.remove('show')}
-function showConfirm(title,msg,callback){
+function showConfirm(title,msg,callback,keyword){
+confirmKeyword=(keyword||'delete').toLowerCase();
 confirmCallback=callback;
 document.getElementById('confirmTitle').innerHTML=title;
 document.getElementById('confirmMsg').innerHTML=msg;
+document.getElementById('confirmCode').textContent=confirmKeyword;
+document.getElementById('confirmInput').placeholder='Type: '+confirmKeyword;
 document.getElementById('confirmInput').value='';
 document.getElementById('confirmBtn').disabled=true;
 document.getElementById('confirmModal').classList.add('show');
 setTimeout(()=>document.getElementById('confirmInput').focus(),100);
 }
 document.getElementById('confirmInput').addEventListener('input',function(e){
-document.getElementById('confirmBtn').disabled=e.target.value.trim().toLowerCase()!=='delete';
+document.getElementById('confirmBtn').disabled=e.target.value.trim().toLowerCase()!==confirmKeyword;
 });
 document.getElementById('confirmBtn').addEventListener('click',function(){
 closeModal('confirmModal');
@@ -3107,6 +3138,7 @@ document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
 const pageEl=document.getElementById(pageId);
 if(pageEl)pageEl.classList.add('active');
 if(pageId==='attendance'){currentAttClass=null;document.getElementById('attStep1').style.display='';document.getElementById('attStep2').style.display='none';renderAttClassGrid();}
+if(pageId==='stopped'){currentStoppedClass=null;}
 sidebarEl.classList.remove('open');
 window.scrollTo({top:0,behavior:'smooth'});
 renderAll();
@@ -3140,14 +3172,13 @@ else{throw new Error('Invalid response');}
 async function backupToSheet(){
 const url=DB.settings.sheetBackupUrl;
 if(!url){toast('⚠️ Save Apps Script URL first!');return;}
-if(DB.students.length===0){toast('⚠️ No students yet!');return;}
+if(activeStudents().length===0){toast('⚠️ No students yet!');return;}
 const status=document.getElementById('sheetStatus');
 status.innerHTML='📤 Sending to Sheet...';status.style.color='var(--muted)';
-const slim=JSON.parse(JSON.stringify(DB));
-slim.students.forEach(s=>s.photo='');
+const slim=backupSlim();
 const dues={};
 const attendanceData=[];
-DB.students.forEach(s=>{
+slim.students.forEach(s=>{
 const ps=getPaymentStatus(s);
 dues[s.id]={due:ps.totalDue,advance:ps.totalAdvance,totalPaid:ps.totalPaid};
 if(s.attendance){
@@ -3159,7 +3190,7 @@ attendanceData.push({studentName:s.name,studentId:s.id,class:s.class,date:date,s
 const payload={
 raw:JSON.stringify(slim),
 students:slim.students.map(s=>({id:s.id,name:s.name,class:s.class,fee:s.fee,admission:"'"+s.admission,mobile:"'"+(s.mobile||''),wa:"'"+(s.wa||''),ig:s.ig||'',writeOffs:(s.writeOffs||[]).join(', '),payments:(s.payments||[]).map(p=>({amount:p.amount,date:"'"+p.date,note:p.note||''}))})),
-classes:DB.classes,
+classes:slim.classes,
 dues:dues,
 attendance:attendanceData,
 backupTime:new Date().toISOString()
@@ -3378,20 +3409,18 @@ if(emailReady()){
 try{
 const c=DB.settings.email;
 emailjs.init({publicKey:c.publicKey});
-const slim=JSON.parse(JSON.stringify(DB));
-slim.students.forEach(s=>s.photo='');
+const slim=backupSlim();
 await emailjs.send(c.serviceId,c.templateId,{to_email:c.toEmail,subject:'🤖 Auto Backup - '+new Date().toLocaleString('en-IN'),message:JSON.stringify(slim,null,2)});
 emailSuccess=true;
 }catch(e){console.error('Auto Email Backup failed:',e);}
 }
 const sheetUrl=DB.settings.sheetBackupUrl;
-if(sheetUrl && DB.students.length>0){
+if(sheetUrl && activeStudents().length>0){
 try{
-const slim=JSON.parse(JSON.stringify(DB));
-slim.students.forEach(s=>s.photo='');
+const slim=backupSlim();
 const dues={};
 const attendanceData=[];
-DB.students.forEach(s=>{
+slim.students.forEach(s=>{
 const ps=getPaymentStatus(s);
 dues[s.id]={due:ps.totalDue,advance:ps.totalAdvance,totalPaid:ps.totalPaid};
 if(s.attendance){
@@ -3403,7 +3432,7 @@ attendanceData.push({studentName:s.name,studentId:s.id,class:s.class,date:date,s
 const payload={
 raw:JSON.stringify(slim),
 students:slim.students.map(s=>({id:s.id,name:s.name,class:s.class,fee:s.fee,admission:"'"+s.admission,mobile:"'"+(s.mobile||''),wa:"'"+(s.wa||''),ig:s.ig||'',writeOffs:(s.writeOffs||[]).join(', '),payments:(s.payments||[]).map(p=>({amount:p.amount,date:"'"+p.date,note:p.note||''}))})),
-classes:DB.classes,
+classes:slim.classes,
 dues:dues,
 attendance:attendanceData,
 backupTime:new Date().toISOString()
@@ -3473,7 +3502,8 @@ saveToCloud();renderAll();closeModal('wipeModal');toast('🗑️ Wiped');
 function openStudentModal(id=null){
 if(Object.keys(DB.classes).length===0){DB.classes['General']={days:[],times:{},fineEnabled:false,fineAmount:10,feeCycle:'calendar_month'};saveToCloud();}
 const sel=document.getElementById('stuClass');
-sel.innerHTML=Object.keys(DB.classes).map(c=>`<option>${c}</option>`).join('');
+const editStu=id?DB.students.find(x=>x.id===id):null;
+sel.innerHTML=Object.keys(DB.classes).filter(n=>!DB.classes[n].stopped||(editStu&&editStu.class===n)).map(c=>`<option>${c}</option>`).join('');
 document.getElementById('stuId').value='';document.getElementById('studentForm').reset();
 document.getElementById('stuAdm').value=todayISO();
 document.getElementById('stuModalTitle').textContent=id?'✏️ Edit Student':'➕ Add Student';
@@ -3533,7 +3563,7 @@ document.getElementById('students').classList.add('active');
 document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
 document.querySelector('.nav-btn[data-page="students"]').classList.add('active');
 renderAll();
-toast('🗑️ '+name+' deleted — 1 ঘণ্টার মধ্যে undo করা যাবে');
+toast('🗑️ '+name+' Recycle Bin-এ গেছে — ১ ঘণ্টার মধ্যে Restore করা যাবে');
 }
 function editStudentFromProfile(id){
 openStudentModal(id);
@@ -3561,6 +3591,9 @@ document.getElementById('clsFine').value='10';
 document.getElementById('clsFeeCycle').value='admission_day';
 document.getElementById('clsFineToggle').classList.remove('on');
 document.getElementById('clsModalTitle').textContent='➕ Add Class';
+document.getElementById('clsCopyFrom').value='';
+document.getElementById('clsCopyFee').value='';
+document.getElementById('clsCopyFeeWrap').style.display='none';
 if(name&&DB.classes[name]){
 const c=DB.classes[name];
 document.getElementById('clsOrigName').value=name;
@@ -3579,10 +3612,23 @@ function saveClass(){
 const name=document.getElementById('clsName').value.trim();
 if(!name){toast('⚠️ Name required');return;}
 const orig=document.getElementById('clsOrigName').value;
+const copyFrom=document.getElementById('clsCopyFrom').value;
+if(copyFrom&&DB.classes[name]){toast('⚠️ এই নামে ক্লাস আগে থেকেই আছে! নতুন নাম দাও');return;}
 if(orig&&orig!==name){delete DB.classes[orig];DB.students.forEach(s=>{if(s.class===orig)s.class=name;});}
 const times={};editingClassDays.forEach(d=>{if(editingClassTimes[String(d)])times[String(d)]=editingClassTimes[String(d)];});
 DB.classes[name]={days:[...editingClassDays].sort((a,b)=>a-b),times:times,fineEnabled:document.getElementById('clsFineToggle').classList.contains('on'),fineAmount:+document.getElementById('clsFine').value||10,feeCycle:document.getElementById('clsFeeCycle').value};
-saveToCloud();closeModal('classModal');renderAll();toast('✅ Saved');
+let copied=0;
+if(copyFrom&&copyFrom!==name){
+const feeRaw=document.getElementById('clsCopyFee').value;
+const newFee=feeRaw===''?null:+feeRaw;
+DB.students.filter(s=>s.class===copyFrom).forEach(s=>{
+DB.students.push({id:uid(),name:s.name,class:name,fee:(newFee!=null&&!isNaN(newFee))?newFee:s.fee,admission:todayISO(),mobile:s.mobile||'',wa:s.wa||'',ig:s.ig||'',photo:s.photo||'',payments:[],attendance:{},writeOffs:[],alerts:{}});
+copied++;
+});
+document.getElementById('clsCopyFrom').value='';
+}
+saveToCloud();closeModal('classModal');renderAll();
+toast(copied?('🎓 নতুন ক্লাস তৈরি + '+copied+' জন স্টুডেন্ট কপি হয়েছে'):'✅ Saved');
 if(afterClassSaveCallback){afterClassSaveCallback(name);afterClassSaveCallback=null;}
 }
 function deleteClass(name){
@@ -3595,43 +3641,46 @@ const movedIds=DB.students.filter(s=>s.class===name).map(s=>s.id);
 recordSoftDelete('class',{name:name,cfg:JSON.parse(JSON.stringify(DB.classes[name])),movedIds:movedIds},name);
 delete DB.classes[name];
 DB.students.forEach(s=>{if(s.class===name)s.class='General';});
-saveToCloud();renderAll();toast('🗑️ Class deleted — 1 ঘণ্টার মধ্যে undo করা যাবে');
+saveToCloud();renderAll();toast('🗑️ Class Recycle Bin-এ গেছে — ১ ঘণ্টার মধ্যে Restore করা যাবে');
 });
 }
 function getAllMonths(stu){
 const cls=DB.classes[stu.class]||{};
 const calcType=cls.feeCycle||'calendar_month';
+const now=(cls.stopped&&cls.stoppedAt)?new Date(cls.stoppedAt):new Date();
+const periods=Array.isArray(cls.stopPeriods)?cls.stopPeriods:[];
+const inStop=d=>periods.some(p=>{const f=new Date(p.from),t=p.to?new Date(p.to):new Date();return d>=f&&d<t;});
+let months=[];
 if(calcType==='calendar_month'){
-const adm=new Date(stu.admission);const now=new Date();let months=[];
+const adm=new Date(stu.admission);
 let cur=new Date(adm.getFullYear(),adm.getMonth(),1);
 const end=new Date(now.getFullYear(),now.getMonth(),1);
 while(cur<end){
+const st=new Date(cur.getFullYear(),cur.getMonth(),1);
+if(!inStop(st)){
 const ym=`${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}`;
-months.push({ym:ym,m:cur.getMonth(),y:cur.getFullYear(),label:`${MONTH_SHORT[cur.getMonth()]} ${cur.getFullYear()}`,fullLabel:`${MONTH_NAMES[cur.getMonth()]} ${cur.getFullYear()}`,st:new Date(cur.getFullYear(),cur.getMonth(),1),en:new Date(cur.getFullYear(),cur.getMonth()+1,0)});
+months.push({ym:ym,m:cur.getMonth(),y:cur.getFullYear(),label:`${MONTH_SHORT[cur.getMonth()]} ${cur.getFullYear()}`,fullLabel:`${MONTH_NAMES[cur.getMonth()]} ${cur.getFullYear()}`,st:st,en:new Date(cur.getFullYear(),cur.getMonth()+1,0)});
+}
 cur.setMonth(cur.getMonth()+1);
 }
-return months;
 }else{
-const adm=new Date(stu.admission);const now=new Date();let months=[];
+const adm=new Date(stu.admission);
 let i=0;
 while(true){
-let cycleStart=new Date(adm);
-cycleStart.setMonth(cycleStart.getMonth()+i);
-if(cycleStart>now) break;
-let nextStart=new Date(adm);
-nextStart.setMonth(nextStart.getMonth()+i+1);
-let cycleEnd=new Date(nextStart);
-cycleEnd.setDate(cycleEnd.getDate()-1);
+let cycleStart=new Date(adm);cycleStart.setMonth(cycleStart.getMonth()+i);
+if(cycleStart>now)break;
+if(!inStop(cycleStart)){
+let nextStart=new Date(adm);nextStart.setMonth(nextStart.getMonth()+i+1);
+let cycleEnd=new Date(nextStart);cycleEnd.setDate(cycleEnd.getDate()-1);
 const cycleId=`cyc_${cycleStart.getFullYear()}-${String(cycleStart.getMonth()+1).padStart(2,'0')}-${String(cycleStart.getDate()).padStart(2,'0')}`;
 const startStr=`${MONTH_SHORT[cycleStart.getMonth()]} ${cycleStart.getDate()}`;
 const endStr=`${MONTH_SHORT[cycleEnd.getMonth()]} ${cycleEnd.getDate()}`;
-const label=`${startStr} - ${endStr}`;
-const fullLabel=`${startStr} to ${endStr}, ${cycleEnd.getFullYear()}`;
-months.push({ym:cycleId,m:cycleStart.getMonth(),y:cycleStart.getFullYear(),label:label,fullLabel:fullLabel,st:new Date(cycleStart),en:new Date(cycleEnd)});
+months.push({ym:cycleId,m:cycleStart.getMonth(),y:cycleStart.getFullYear(),label:`${startStr} - ${endStr}`,fullLabel:`${startStr} to ${endStr}, ${cycleEnd.getFullYear()}`,st:new Date(cycleStart),en:new Date(cycleEnd)});
+}
 i++;
 }
-return months;
 }
+return months;
 }
 function buildPaymentDistribution(stu){
 const months=getAllMonths(stu);
@@ -3666,8 +3715,10 @@ function getPaymentStatus(stu){return buildPaymentDistribution(stu);}
 function getDueMonths(stu){const ps=getPaymentStatus(stu);return ps.months.filter(m=>m.status!=='paid'&&m.status!=='writeoff').map(m=>m.ym);}
 function getFineTotal(stu){
 const cls=DB.classes[stu.class];if(!cls||!cls.fineEnabled)return 0;
-const now=new Date();const ym=todayYM();let absent=0;
-for(let d=1;d<=now.getDate();d++){
+const ref=(cls.stopped&&cls.stoppedAt)?new Date(cls.stoppedAt):new Date();
+const ym=`${ref.getFullYear()}-${String(ref.getMonth()+1).padStart(2,'0')}`;
+let absent=0;
+for(let d=1;d<=ref.getDate();d++){
 const key=`${ym}-${String(d).padStart(2,'0')}`;
 if(stu.attendance&&stu.attendance[key]===false&&isTuitionDay(key,stu.class))absent++;
 }
@@ -3783,7 +3834,7 @@ document.getElementById('dashMonthEmpty').style.display=rows.length?'none':'bloc
 }
 function openMonthDueModal(){
 const cf=(document.getElementById('dashClassFilter')&&document.getElementById('dashClassFilter').value)||'';
-const scope=cf?DB.students.filter(s=>s.class===cf):DB.students;
+const scope=getDashScope();
 document.getElementById('monthDueScope').textContent=(cf?('Class: '+cf+' • '):'')+scope.length+' student(s)';
 const body=document.getElementById('monthDueBody');
 const perMonth=new Map();
@@ -3860,7 +3911,7 @@ ${p.note?`<div style="font-size:11px;color:var(--muted);margin-top:4px">📝 ${p
 </div>`,()=>{
 recordSoftDelete('payment',{sid:sid,pay:JSON.parse(JSON.stringify(p))},'₹'+p.amount+' • '+s.name);
 s.payments=(s.payments||[]).filter(p=>p.id!==payId);
-saveToCloud();toast('🗑️ Payment deleted — 1 ঘণ্টার মধ্যে undo করা যাবে');renderAll();
+saveToCloud();toast('🗑️ Payment Recycle Bin-এ গেছে — ১ ঘণ্টার মধ্যে Restore করা যাবে');renderAll();
 if(document.getElementById('profilePage').classList.contains('active')){renderProfilePay();}
 });
 }
@@ -3921,9 +3972,7 @@ if(dashSel[sid]===true)dashSel[sid]=false;else dashSel[sid]=true;
 renderDashboard();
 }
 function toggleAllDashSel(on){
-const cf=(document.getElementById('dashClassFilter')?.value)||'';
-const scope=cf?DB.students.filter(s=>s.class===cf):DB.students;
-scope.forEach(s=>{if(getPaymentStatus(s).totalDue>0){dashSel[s.id]=on?true:false;}});
+getDashScope().forEach(s=>{if(getPaymentStatus(s).totalDue>0){dashSel[s.id]=on?true:false;}});
 renderDashboard();
 }
 function getDueMonthsInfo(s){return getPaymentStatus(s).months.filter(m=>m.status!=='paid'&&m.status!=='writeoff');}
@@ -3943,11 +3992,15 @@ renderDashboard();renderStudents();
 function monthChipsHTML(s){
 const due=getDueMonthsInfo(s);
 if(!due.length)return'';
+const qp=!!quickPayMode[s.id];
 const sel=new Set(getAlertSelYms(s));
 const nowY=new Date().getFullYear();
 const chips=due.map(m=>{
 const on=sel.has(m.ym);
 const short=MONTH_SHORT[m.m]+(m.y!==nowY?" '"+String(m.y).slice(2):'');
+if(qp){
+return`<span class="mo-chip ${m.status}" title="${m.fullLabel} • ₹${m.due} বাকি — ট্যাপ করলেই quick pay" onclick="event.stopPropagation();quickMarkMonthPaid('${s.id}','${m.ym}')">💰 ${short}</span>`;
+}
 const tip=`${m.fullLabel} • ₹${m.due} baki${m.status==='partial'?' (partial)':''} — ${on?'alert e jabe':'baad thakbe'}`;
 return`<span class="mo-chip ${m.status}${on?'':' off'}" title="${tip}" onclick="event.stopPropagation();toggleAlertMonth('${s.id}','${m.ym}')">${m.status==='partial'?'⚠️ ':''}${on?'✓':'✕'} ${short}</span>`;
 }).join('');
@@ -4079,8 +4132,8 @@ ctx.drawImage(img,(W-img.width)/2,headerH);
 ctx.fillStyle='#f5f5f5';
 ctx.fillRect(0,headerH+img.height,W,footerH);
 ctx.fillStyle='#666666';
-ctx.font='12px Arial, sans-serif';
-ctx.fillText('TuitionPro • '+s.name,W/2,headerH+img.height+30);
+ctx.font='bold 11px Arial, sans-serif';
+ctx.fillText('TuitionPro by Arif Hossain • '+s.name,W/2,headerH+img.height+30);
 canvas.toBlob(async(blob)=>{
 const file=new File([blob],s.name+'_QR.png',{type:'image/png'});
 if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
@@ -4105,17 +4158,142 @@ msg+='👆 QR image download হয়েছে।\nWhatsApp-এ attach কর�
 setTimeout(()=>{window.open('https://wa.me/'+waNum+'?text='+encodeURIComponent(msg),'_blank');},500);
 toast('📥 QR Downloaded! WhatsApp-এ attach করুন');
 }
+/* ═══ Stopped batches + Recycle Bin + Quick Pay helpers ═══ */
+function isStoppedClass(n){const c=DB.classes[n];return !!(c&&c.stopped);}
+function activeStudents(){return DB.students.filter(s=>!isStoppedClass(s.class));}
+function activeClasses(){const o={};Object.entries(DB.classes).forEach(([n,c])=>{if(!c.stopped)o[n]=c;});return o;}
+function getDashScope(){
+const cf=(document.getElementById('dashClassFilter')&&document.getElementById('dashClassFilter').value)||'';
+const q=((document.getElementById('dashSearch')&&document.getElementById('dashSearch').value)||'').trim().toLowerCase();
+return DB.students.filter(s=>!isStoppedClass(s.class)&&(!cf||s.class===cf)&&(!q||s.name.toLowerCase().includes(q)));
+}
+function backupSlim(){
+const slim={students:JSON.parse(JSON.stringify(activeStudents())),classes:JSON.parse(JSON.stringify(activeClasses())),settings:DB.settings};
+slim.students.forEach(s=>s.photo='');
+return slim;
+}
+const quickPayMode={};
+function toggleQuickPay(sid){
+quickPayMode[sid]=!quickPayMode[sid];
+renderDashboard();
+toast(quickPayMode[sid]?'⚡ Quick Pay ON — মাসের chip-এ ট্যাপ করলেই paid':'📨 Alert mode — মাস select করে alert');
+}
+let currentStoppedClass=null;
+function stopClass(name){
+const c=DB.classes[name];if(!c||c.stopped)return;
+const studs=DB.students.filter(s=>s.class===name);
+const due=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
+showConfirm('⏸️ Stop Batch',`<b>"${escHtml(name)}"</b> batch stop করবে?<br><br>• পরের মাস থেকে নতুন due আর বাড়বে না<br>• পুরোনো due (₹${due.toLocaleString('en-IN')}) ও সব ডাটা থেকে যাবে<br>• Students ট্যাব থেকে লুকাবে → Stopped Batches-এ দেখাবে<br>• নতুন Sheet/Email backup-এ এই batch যাবে না; stop-এর মুহূর্তের হিসাব permanent archive-এ সেভ হবে`,()=>{
+c.stopped=true;c.stoppedAt=todayISO();
+saveToCloud();renderAll();
+archiveStoppedBatch(name);
+toast('⏸️ Batch stopped — ডাটা অক্ষত আছে');
+},'stop');
+}
+function restartClass(name){
+const c=DB.classes[name];if(!c||!c.stopped)return;
+if(!Array.isArray(c.stopPeriods))c.stopPeriods=[];
+if(c.stoppedAt)c.stopPeriods.push({from:c.stoppedAt,to:todayISO()});
+c.stopped=false;delete c.stoppedAt;
+saveToCloud();renderAll();
+toast('▶️ '+name+' restarted — বন্ধ সময়ের মাস due-তে গোনা হবে না');
+}
+async function archiveStoppedBatch(name){
+const c=DB.classes[name];
+const studs=DB.students.filter(s=>s.class===name);
+const bundle={className:name,classConfig:JSON.parse(JSON.stringify(c)),stoppedAt:c.stoppedAt,students:JSON.parse(JSON.stringify(studs)),archivedAt:new Date().toISOString()};
+const url=DB.settings.sheetBackupUrl;
+if(url){
+try{
+const dues={};studs.forEach(s=>{const ps=getPaymentStatus(s);dues[s.id]={due:ps.totalDue,advance:ps.totalAdvance,totalPaid:ps.totalPaid};});
+await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({archive:true,archiveName:name,raw:JSON.stringify(bundle),dues:dues,backupTime:bundle.archivedAt})});
+toast('📦 Sheet-এ permanent archive সেভ হয়েছে');
+}catch(e){toast('⚠️ Archive পাঠানো যায়নি — JSON backup নামিয়ে রাখো');}
+}else{toast('⚠️ Sheet URL নেই — JSON backup নামিয়ে রাখো');}
+if(emailReady()){
+try{const em=DB.settings.email;emailjs.init({publicKey:em.publicKey});
+await emailjs.send(em.serviceId,em.templateId,{to_email:em.toEmail,subject:'📦 Batch Stopped Archive — '+name,message:JSON.stringify(bundle,null,2)});
+}catch(e){console.error('archive email failed',e);}
+}
+}
+function renderStoppedDueBanner(){
+const wrap=document.getElementById('stoppedDueBanner');if(!wrap)return;
+let html='';
+Object.entries(DB.classes).filter(([n,c])=>c.stopped).forEach(([name,c])=>{
+const studs=DB.students.filter(s=>s.class===name);
+let total=0;const perMonth=new Map();
+studs.forEach(s=>{getPaymentStatus(s).months.forEach(m=>{if(m.status!=='paid'&&m.status!=='writeoff'&&m.due>0){total+=m.due;const e=perMonth.get(m.ym)||{label:m.label,total:0};e.total+=m.due;perMonth.set(m.ym,e);}});});
+if(total<=0)return;
+const esc=name.replace(/'/g,"\\'");
+const chips=[...perMonth.values()].map(e=>`<span class="mo-chip unpaid" style="cursor:default">${e.label} • ₹${e.total.toLocaleString('en-IN')}</span>`).join('');
+html+=`<div class="monthly-banner" style="border-color:rgba(255,176,32,.45);background:linear-gradient(120deg,rgba(255,176,32,.18),rgba(255,95,109,.10)),var(--card-bg-2);cursor:pointer" onclick="openStoppedBatch('${esc}')"><div style="flex:1;min-width:220px"><h4>⏸️ ${escHtml(name)} <span class="badge badge-wo" style="margin-left:6px">Stopped ${formatDateShort(c.stoppedAt)}</span></h4><p>${studs.length} students • মোট বকেয়া <b style="color:var(--bad-ink)">₹${total.toLocaleString('en-IN')}</b></p><div class="mo-chips" style="margin-top:8px">${chips}</div></div><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openStoppedBatch('${esc}')">View →</button></div>`;
+});
+wrap.innerHTML=html;
+}
+function renderStoppedPage(){
+const listEl=document.getElementById('stoppedClassList');if(!listEl)return;
+const listView=document.getElementById('stoppedListView'),batchView=document.getElementById('stoppedBatchView');
+const stopped=Object.entries(DB.classes).filter(([n,c])=>c.stopped);
+if(currentStoppedClass&&DB.classes[currentStoppedClass]&&DB.classes[currentStoppedClass].stopped){
+listView.style.display='none';batchView.style.display='';
+const name=currentStoppedClass,c=DB.classes[name];
+const studs=DB.students.filter(s=>s.class===name);
+const total=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
+document.getElementById('stoppedBatchTitle').innerHTML=escHtml(name)+' <span class="badge badge-wo">⏸️ '+formatDateShort(c.stoppedAt)+'</span> <span class="badge badge-due">₹'+total.toLocaleString('en-IN')+' due</span>';
+document.getElementById('stoppedRestartBtn').onclick=()=>restartClass(name);
+document.getElementById('stoppedBatchStudents').innerHTML=studs.length?studs.map(s=>{
+const ps=getPaymentStatus(s);
+return `<div class="m-card">${photoHTML(s,false,true)}<div class="body"><div class="nm" onclick="openProfile('${s.id}')">${escHtml(s.name)}</div>${monthChipsHTML(s)}<div class="meta" style="margin-top:6px">${ps.totalDue>0?`<span class="badge badge-due">₹${ps.totalDue.toLocaleString('en-IN')} due</span>`:'<span class="badge badge-ok">✅ Clear</span>'}${ps.totalAdvance>0?`<span class="badge badge-advance">💰 ₹${ps.totalAdvance.toLocaleString('en-IN')} adv</span>`:''}</div><div class="actions">${alertButtons(s)}<button class="btn btn-success btn-sm" onclick="openPaymentModal('${s.id}')">💰 Pay</button></div></div></div>`;
+}).join(''):'<div class="empty-state"><div class="big">👥</div>এই ব্যাচে কোনো স্টুডেন্ট নেই</div>';
+}else{
+currentStoppedClass=null;
+listView.style.display='';batchView.style.display='none';
+listEl.innerHTML=stopped.length?stopped.map(([name,c])=>{
+const studs=DB.students.filter(s=>s.class===name);
+const total=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
+const esc=name.replace(/'/g,"\\'");
+const yr=c.stoppedAt?new Date(c.stoppedAt).getFullYear():'';
+return `<div class="class-card"><div style="flex:1;min-width:200px;cursor:pointer" onclick="openStoppedBatch('${esc}')"><h4 style="font-family:'Space Grotesk'">⏸️ ${escHtml(name)} <span class="badge badge-wo">Stopped ${yr}</span></h4><div style="font-size:11px;color:var(--muted);margin-top:4px">📅 Stopped: ${formatDateShort(c.stoppedAt)} • 👥 ${studs.length} students</div><div style="margin-top:6px">${total>0?`<span class="badge badge-due">₹${total.toLocaleString('en-IN')} বকেয়া</span>`:'<span class="badge badge-ok">✅ সব পরিশোধিত</span>'}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-ghost" onclick="openStoppedBatch('${esc}')">👥 View</button><button class="btn btn-sm btn-success" onclick="restartClass('${esc}')">▶️ Restart</button></div></div>`;
+}).join(''):'<div class="empty-state"><div class="big">⏸️</div>কোনো stopped batch নেই</div>';
+}
+}
+function openStoppedBatch(name){
+currentStoppedClass=name;
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById('stopped').classList.add('active');
+document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+const nb=document.querySelector('.nav-btn[data-page="stopped"]');if(nb)nb.classList.add('active');
+renderStoppedPage();window.scrollTo({top:0,behavior:'smooth'});
+}
+function backToStoppedList(){currentStoppedClass=null;renderStoppedPage();}
+function copyClassToNew(name){
+const c=DB.classes[name];if(!c)return;
+openClassModal(null);
+document.getElementById('clsModalTitle').textContent='📋 Copy & Create New Class';
+document.getElementById('clsName').placeholder='নতুন ক্লাসের নাম (e.g. Class 10)';
+document.getElementById('clsFine').value=c.fineAmount||10;
+document.getElementById('clsFeeCycle').value=c.feeCycle||'calendar_month';
+document.getElementById('clsFineToggle').classList.toggle('on',!!c.fineEnabled);
+editingClassDays=[...(c.days||[])];editingClassTimes={...(c.times||{})};
+renderDayToggles();
+document.getElementById('clsCopyFrom').value=name;
+document.getElementById('clsCopyFeeWrap').style.display='';
+const n=DB.students.filter(s=>s.class===name).length;
+document.getElementById('clsCopyNote').innerHTML='📋 <b>'+escHtml(name)+'</b> থেকে '+n+' জন স্টুডেন্টের প্রোফাইল (নাম, ফোন, WhatsApp, ছবি) কপি হবে।<br>✅ Admission date = আজ • Attendance/Payments ফাঁকা • পুরোনো dues আগের ক্লাসেই থাকবে';
+}
+
 function renderAll(){
-renderDashFilterOptions();renderDashboard();renderStudents();renderAttClassGrid();renderFees();renderClasses();loadEmailSettings();loadSheetUrl();
-const classes=Object.keys(DB.classes);
+renderDashFilterOptions();renderDashboard();renderStudents();renderAttClassGrid();renderFees();renderClasses();renderRecycleBin();renderStoppedPage();loadEmailSettings();loadSheetUrl();
+const classes=Object.keys(DB.classes).filter(n=>!DB.classes[n].stopped);
 ['classFilter','feeClass','dashClassFilter'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const cur=el.value;
 el.innerHTML='<option value="">All Classes</option>'+classes.map(c=>`<option ${cur===c?'selected':''}>${c}</option>`).join('');});
 if(document.getElementById('attStep2').style.display!=='none'&&currentAttClass)renderAttendanceDay();
 }
 function renderDashboard(){
 document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+renderStoppedDueBanner();
 const cf=(document.getElementById('dashClassFilter')&&document.getElementById('dashClassFilter').value)||'';
-const scope=cf?DB.students.filter(s=>s.class===cf):DB.students;
+const scope=getDashScope();
 document.getElementById('sTotal').textContent=scope.length;
 document.getElementById('sTotalSub').textContent=cf?('Class: '+cf):'All classes';
 document.getElementById('sClass').textContent=new Set(scope.map(s=>s.class)).size;
@@ -4134,11 +4312,12 @@ const t=todayISO();let present=0,marked=0;
 scope.forEach(s=>{if(s.attendance[t]!==undefined&&isTuitionDay(t,s.class)){marked++;if(s.attendance[t])present++;}});
 document.getElementById('sAtt').textContent=(marked?Math.round(present/marked*100):0)+'%';
 document.getElementById('sAttSub').textContent=marked?`${present}/${marked} present`:'Not marked';
+const qpToggle=s=>`<span class="toggle mini ${quickPayMode[s.id]?'on':''}" style="margin-left:8px" onclick="event.stopPropagation();toggleQuickPay('${s.id}')" title="${quickPayMode[s.id]?'⚡ Quick Pay ON — মাসে ট্যাপ করলেই paid':'Quick Pay OFF — মাস select করে alert'}"></span>`;
 const tbody=document.querySelector('#dashDueTbl tbody');tbody.innerHTML='';
 dueStudents.sort((a,b)=>b.ps.totalDue-a.ps.totalDue).slice(0,1000).forEach(({s,ps})=>{
-tbody.innerHTML+=`<tr><td><div style="display:flex;align-items:center;gap:10px"><input type="checkbox" class="stu-check" ${isDashSel(s.id)?'checked':''} onchange="toggleDashSel('${s.id}')" onclick="event.stopPropagation()"/>${photoHTML(s)}<div style="min-width:0"><b style="cursor:pointer" onclick="openProfile('${s.id}')">${s.name}</b>${monthChipsHTML(s)}</div></div></td><td><span class="badge badge-class">${s.class}</span></td><td><span class="badge badge-due" style="cursor:pointer" onclick="openProfile('${s.id}','pay')" title="Month-by-month due">₹${ps.totalDue.toLocaleString('en-IN')}</span>${ps.fine>0?`<div style="font-size:10px;color:var(--muted);margin-top:2px">incl. ₹${ps.fine} fine</div>`:''}</td><td>${alertButtons(s)}</td></tr>`;});
+tbody.innerHTML+=`<tr><td><div style="display:flex;align-items:center;gap:10px"><input type="checkbox" class="stu-check" ${isDashSel(s.id)?'checked':''} onchange="toggleDashSel('${s.id}')" onclick="event.stopPropagation()"/>${photoHTML(s)}<div style="min-width:0"><b style="cursor:pointer" onclick="openProfile('${s.id}')">${s.name}</b>${qpToggle(s)}${monthChipsHTML(s)}</div></div></td><td><span class="badge badge-class">${s.class}</span></td><td><span class="badge badge-due" style="cursor:pointer" onclick="openProfile('${s.id}','pay')" title="Month-by-month due">₹${ps.totalDue.toLocaleString('en-IN')}</span>${ps.fine>0?`<div style="font-size:10px;color:var(--muted);margin-top:2px">incl. ₹${ps.fine} fine</div>`:''}</td><td>${alertButtons(s)}</td></tr>`;});
 const cards=document.getElementById('dashDueCards');
-cards.innerHTML=dueStudents.sort((a,b)=>b.ps.totalDue-a.ps.totalDue).slice(0,1000).map(({s,ps})=>`<div class="m-card"><input type="checkbox" class="stu-check" style="margin-top:12px" ${isDashSel(s.id)?'checked':''} onchange="toggleDashSel('${s.id}')"/>${photoHTML(s)}<div class="body"><div class="nm" onclick="openProfile('${s.id}')">${s.name}</div>${monthChipsHTML(s)}<div class="meta" style="margin-top:6px"><span class="badge badge-class">${s.class}</span><span class="badge badge-due" style="cursor:pointer" onclick="openProfile('${s.id}','pay')">₹${ps.totalDue.toLocaleString('en-IN')} due</span></div><div class="actions">${alertButtons(s)}</div></div></div>`).join('');
+cards.innerHTML=dueStudents.sort((a,b)=>b.ps.totalDue-a.ps.totalDue).slice(0,1000).map(({s,ps})=>`<div class="m-card"><input type="checkbox" class="stu-check" style="margin-top:12px" ${isDashSel(s.id)?'checked':''} onchange="toggleDashSel('${s.id}')"/>${photoHTML(s)}<div class="body"><div class="nm" onclick="openProfile('${s.id}')">${s.name}${qpToggle(s)}</div>${monthChipsHTML(s)}<div class="meta" style="margin-top:6px"><span class="badge badge-class">${s.class}</span><span class="badge badge-due" style="cursor:pointer" onclick="openProfile('${s.id}','pay')">₹${ps.totalDue.toLocaleString('en-IN')} due</span></div><div class="actions">${alertButtons(s)}</div></div></div>`).join('');
 const bulkBtn=document.getElementById('bulkAlertBtn');
 const selWrap=document.getElementById('dashSelAllWrap');
 const nSel=dueStudents.filter(x=>isDashSel(x.s.id)).length;
@@ -4159,7 +4338,7 @@ if(Object.keys(DB.classes).length===0){DB.classes['General']={days:[],times:{},f
 const q=(document.getElementById('searchInput')?.value||'').toLowerCase();
 const cf=document.getElementById('classFilter')?.value||'';
 const sort=document.getElementById('sortBy')?.value||'name';
-let list=DB.students.filter(s=>(!q||s.name.toLowerCase().includes(q))&&(!cf||s.class===cf));
+let list=DB.students.filter(s=>(!q||s.name.toLowerCase().includes(q))&&(!cf||s.class===cf)&&!isStoppedClass(s.class));
 if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name));
 if(sort==='class')list.sort((a,b)=>a.class.localeCompare(b.class));
 if(sort==='admission')list.sort((a,b)=>new Date(a.admission)-new Date(b.admission));
@@ -4215,7 +4394,7 @@ document.getElementById('studentsCards').innerHTML+='<div class="deleted-divider
 document.getElementById('stuEmpty').style.display=(list.length||delStuEntries.length)?'none':'block';
 }
 function renderAttClassGrid(){
-const grid=document.getElementById('attClassGrid');const classes=Object.keys(DB.classes);
+const grid=document.getElementById('attClassGrid');const classes=Object.keys(DB.classes).filter(n=>!DB.classes[n].stopped);
 if(!classes.length){grid.innerHTML='<div class="empty-state"><div class="big">🏫</div>No classes yet!</div>';return;}
 grid.innerHTML=classes.map(name=>{
 const c=DB.classes[name];const count=DB.students.filter(s=>s.class===name).length;
@@ -4515,7 +4694,7 @@ function renderFees(){
 if(Object.keys(DB.classes).length===0){DB.classes['General']={days:[],times:{},fineEnabled:false,fineAmount:10,feeCycle:'calendar_month'};saveToCloud();}
 const cls=document.getElementById('feeClass')?.value||'';
 const sortOpt=document.getElementById('feeSort')?.value||'';
-let list=DB.students.filter(s=>!cls||s.class===cls);
+let list=DB.students.filter(s=>(!cls||s.class===cls)&&!isStoppedClass(s.class));
 if(sortOpt==='due_high'){list.sort((a,b)=>getPaymentStatus(b).totalDue-getPaymentStatus(a).totalDue);}
 else if(sortOpt==='due_low'){list.sort((a,b)=>getPaymentStatus(a).totalDue-getPaymentStatus(b).totalDue);}
 else if(sortOpt==='name'){list.sort((a,b)=>a.name.localeCompare(b.name));}
@@ -4552,7 +4731,7 @@ return`<div class="m-card">${photoHTML(s,false,true)}<div class="body" style="fl
 }
 function openBulkQueue(){
 const items=[];let noWa=0,noMo=0;
-DB.students.forEach(s=>{
+activeStudents().forEach(s=>{
 if(getPaymentStatus(s).totalDue<=0)return;
 if(!isDashSel(s.id))return;
 const selYms=getAlertSelYms(s);
@@ -4603,13 +4782,17 @@ function closeBulkQueue(){closeModal('bulkQueueModal');}
 function renderClasses(){
 if(Object.keys(DB.classes).length===0){DB.classes['General']={days:[],times:{},fineEnabled:false,fineAmount:10,feeCycle:'calendar_month'};saveToCloud();}
 const card=document.getElementById('classesCard');const entries=Object.entries(DB.classes);
-card.innerHTML=entries.map(([name,cfg])=>{const count=DB.students.filter(s=>s.class===name).length;
+card.innerHTML=entries.map(([name,cfg])=>{
+const count=DB.students.filter(s=>s.class===name).length;
 const daysText=cfg.days&&cfg.days.length?cfg.days.map(d=>{const t=getDayTime(name,d);return DAY_NAMES[d]+(t?' '+formatTime12(t):'');}).join(', '):'No routine';
 const cycleText=cfg.feeCycle==='admission_day'?'🔄 Rolling Cycle':'📅 Calendar Month';
-return`<div class="class-card"><div style="flex:1;min-width:200px"><h4 style="font-family:'Space Grotesk';font-size:clamp(14px,4vw,17px)">${name}</h4><div style="font-size:11px;color:var(--muted);margin-top:4px">👥 ${count} students</div><div style="font-size:11px;color:var(--muted);margin-top:2px">📅 ${daysText}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">💰 ₹${cfg.fineAmount}/day ${cfg.fineEnabled?'<span style="color:#6ee7b7">ON</span>':'<span style="color:#94a3b8">OFF</span>'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${cycleText}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-ghost" onclick="openClassModal('${name.replace(/'/g,"\\'")}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteClass('${name.replace(/'/g,"\\'")}')">🗑️</button></div></div>`;}).join('')
+const esc=name.replace(/'/g,"\\'");
+const stopped=!!cfg.stopped;
+const stopBtn=stopped
+?`<button class="btn btn-sm btn-success" onclick="restartClass('${esc}')">▶️ Restart</button>`
+:`<button class="btn btn-sm btn-ghost" onclick="stopClass('${esc}')">⏸️ Stop</button><button class="btn btn-sm btn-ghost" onclick="copyClassToNew('${esc}')" title="স্টুডেন্টদের প্রোফাইল কপি করে নতুন ক্লাস">📋 Copy → New</button>`;
+return`<div class="class-card"${stopped?' style="opacity:.75"':''}><div style="flex:1;min-width:200px"><h4 style="font-family:'Space Grotesk';font-size:clamp(14px,4vw,17px)">${name}${stopped?` <span class="badge badge-wo">⏸️ Stopped ${formatDateShort(cfg.stoppedAt)}</span>`:''}</h4><div style="font-size:11px;color:var(--muted);margin-top:4px">👥 ${count} students</div><div style="font-size:11px;color:var(--muted);margin-top:2px">📅 ${daysText}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">💰 ₹${cfg.fineAmount}/day ${cfg.fineEnabled?'<span style="color:#6ee7b7">ON</span>':'<span style="color:#94a3b8">OFF</span>'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${cycleText}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">${stopBtn}<button class="btn btn-sm btn-ghost" onclick="openClassModal('${esc}')">✏️</button><button class="btn btn-sm btn-danger" onclick="deleteClass('${esc}')">🗑️</button></div></div>`;}).join('')
 +(entries.length===0?'<div class="empty-state"><div class="big">🏫</div>Add a class</div>':'');
-const delCls=softDeleted.filter(d=>d.type==='class');
-if(delCls.length){card.innerHTML+='<div class="deleted-divider-card">🗑️ Recently deleted classes — undo (1h)</div>'+delCls.map(d=>`<div class="class-card deleted-item"><div style="flex:1;min-width:200px"><h4 style="font-family:'Space Grotesk';font-size:clamp(14px,4vw,17px)">${escHtml(d.data.name)}</h4><div style="font-size:11px;color:var(--muted);margin-top:4px">Undo করলে class ও ছাত্রদের assignment ফিরে আসবে</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="undo-rest-btn" onclick="undoSoftDelete('${d.id}')">↩ Undo</button></div></div>`).join('');}
 }
 function backupNow(){
 DB.settings.lastBackup=new Date().toISOString();saveToCloud();
@@ -4720,7 +4903,14 @@ showConfirm('📋 Restore from Sheet',
 <div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:14px">
 ⚠️ <b>তোমার বর্তমান ডাটা রিপ্লেস হয়ে যাবে!</b>
 </div>`,
-()=>{applyRestoredData(data);});
+()=>{
+const keepStopped={classes:{},students:DB.students.filter(s=>isStoppedClass(s.class))};
+Object.entries(DB.classes).forEach(([n,c])=>{if(c.stopped)keepStopped.classes[n]=JSON.parse(JSON.stringify(c));});
+applyRestoredData(data);
+Object.entries(keepStopped.classes).forEach(([n,c])=>{if(!DB.classes[n])DB.classes[n]=c;});
+keepStopped.students.forEach(s=>{if(!DB.students.some(x=>x.id===s.id))DB.students.push(s);});
+saveToCloud();renderAll();
+});
 }catch(e){
 toast('❌ Sheet পড়া যায়নি! "Anyone" access দিয়ে Deploy করেছো কিনা দেখো');
 }
@@ -4753,11 +4943,11 @@ saveEmailSettings();
 if(!emailReady()){toast('⚠️ Bind email first');return;}
 toast('📧 Preparing...');
 const c=DB.settings.email;
-const slim=JSON.parse(JSON.stringify(DB));slim.students.forEach(s=>s.photo='');
+const slim=backupSlim();
 let msg='═══════════════════════════\n📊 TUITION PRO - BACKUP REPORT\n═══════════════════════════\n';
-msg+='📅 Date: '+new Date().toLocaleString('en-IN')+'\n👥 Total Students: '+DB.students.length+'\n🏫 Total Classes: '+Object.keys(DB.classes).length+'\n';
+msg+='📅 Date: '+new Date().toLocaleString('en-IN')+'\n👥 Total Students: '+slim.students.length+'\n🏫 Total Classes: '+Object.keys(slim.classes).length+'\n';
 msg+='━━━━━━━━━━━━━━━━━━━━━━━━━━━\n👥 STUDENTS LIST\n━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
-DB.students.forEach((s,i)=>{const ps=getPaymentStatus(s);
+slim.students.forEach((s,i)=>{const ps=getPaymentStatus(s);
 msg+=`${i+1}. ${s.name}\n📚 Class: ${s.class}\n💰 Fee: ₹${s.fee}/month\n📅 Admission: ${s.admission}\n📱 Mobile: ${s.mobile||'—'}\n💬 WhatsApp: ${s.wa||'—'}\n💳 Total Paid: ₹${ps.totalPaid}\n⚠️ Due: ₹${ps.totalDue}\n`;
 if(ps.totalAdvance>0)msg+=`   💰 Advance: ₹${ps.totalAdvance}\n`;
 msg+='   ─────────────────────\n';});
