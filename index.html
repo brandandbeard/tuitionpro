@@ -5128,5 +5128,103 @@ navigator.serviceWorker.register('./sw.js')
 });
 }
 </script>
+<script>
+/* ═══ TuitionPro — Hardware/Browser Back Button Fix ═══
+   Mobile/browser back = single in-app back (like normal apps).
+   Ladder: modal → sidebar → profile → attendance day → stopped batch → page → dashboard → double-back exit */
+(function(){
+'use strict';
+var hpArmed=false,hpArmedAt=0,hpExiting=false,hpDepth=0,hpLastSig=null,hpPushedSincePop=false;
+var ARM_MS=2500;
+function hpScreenId(){
+var a=document.getElementById('mainApp');
+if(!a||!a.classList.contains('show'))return 'login';
+var ap=document.querySelector('.page.active');
+var id=ap?ap.id:'dashboard';
+if(id==='attendance'){var s2=document.getElementById('attStep2');if(s2&&s2.style.display!=='none')id='attendance_day';}
+if(id==='stopped'){var bv=document.getElementById('stoppedBatchView');if(bv&&bv.style.display!=='none')id='stopped_batch';}
+return id;
+}
+function hpPush(){
+try{history.pushState({hp:1},'');hpDepth++;}catch(e){}
+}
+function hpMaybePush(){
+var sig=hpScreenId();
+if(hpLastSig===null){hpLastSig=sig;hpPush();return;}
+if(sig!==hpLastSig){hpLastSig=sig;hpArmed=false;hpExiting=false;hpPushedSincePop=true;hpPush();}
+}
+function hpTopModal(){
+var list=document.querySelectorAll('.modal-bg.show');
+return list.length?list[list.length-1]:null;
+}
+function hpGoDashboard(){
+try{currentAttClass=null;}catch(e){}
+try{currentStoppedClass=null;}catch(e){}
+var sb=document.getElementById('sidebar');if(sb)sb.classList.remove('open');
+var pp=document.getElementById('profilePage');if(pp)pp.classList.remove('active');
+document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.remove('active');});
+var btn=document.querySelector('.nav-btn[data-page="dashboard"]');if(btn)btn.classList.add('active');
+document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active');});
+var pg=document.getElementById('dashboard');if(pg)pg.classList.add('active');
+try{document.getElementById('attStep1').style.display='';document.getElementById('attStep2').style.display='none';if(typeof renderAttClassGrid==='function')renderAttClassGrid();}catch(e){}
+try{window.scrollTo({top:0,behavior:'smooth'});}catch(e){try{window.scrollTo(0,0);}catch(e2){}}
+try{if(typeof renderAll==='function')renderAll();}catch(e){}
+}
+function hpHandleBack(){
+var m=hpTopModal();
+if(m){var id=m.id;
+if(id==='bulkQueueModal'&&typeof closeBulkQueue==='function'){closeBulkQueue();}
+else if(typeof closeModal==='function'){closeModal(id);}
+return;
+}
+var sb=document.getElementById('sidebar');
+if(sb&&sb.classList.contains('open')){sb.classList.remove('open');return;}
+var sig=hpScreenId();
+if(sig==='profilePage'){if(typeof closeProfilePage==='function'){closeProfilePage();}else{hpGoDashboard();}return;}
+if(sig==='attendance_day'){if(typeof backToClassSelect==='function'){backToClassSelect();}return;}
+if(sig==='stopped_batch'){if(typeof backToStoppedList==='function'){backToStoppedList();}return;}
+if(sig!=='dashboard'&&sig!=='login'){hpGoDashboard();return;}
+var now=Date.now();
+if(hpArmed&&(now-hpArmedAt)<ARM_MS){
+hpExiting=true;hpArmed=false;
+try{
+if(hpDepth>0){var d=hpDepth;hpDepth=0;history.go(-d);}
+else{setTimeout(function(){try{history.back();}catch(e){}},30);}
+}catch(e){}
+}else{
+hpArmed=true;hpArmedAt=now;
+try{toast('⚠️ অ্যাপ বন্ধ করতে হলে আবার Back চাপুন');}catch(e){}
+}
+}
+window.addEventListener('popstate',function(ev){
+if(hpExiting){
+if(ev&&ev.state&&ev.state.hp){
+hpDepth=Math.max(0,hpDepth-1);
+if(hpDepth>0){try{var d=hpDepth;hpDepth=0;history.go(-d);}catch(e){}}
+else{setTimeout(function(){try{history.back();}catch(e){}},30);}
+}else{
+setTimeout(function(){try{history.back();}catch(e){}},30);
+}
+return;
+}
+hpDepth=Math.max(0,hpDepth-1);
+hpPushedSincePop=false;
+try{hpHandleBack();}catch(e){}
+setTimeout(function(){
+if(hpExiting)return;
+if(!hpPushedSincePop){hpPush();}
+hpPushedSincePop=false;
+},80);
+});
+if(window.MutationObserver){
+try{
+var mo=new MutationObserver(function(){try{hpMaybePush();}catch(e){}});
+mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+}catch(e){}
+}
+hpMaybePush();
+})();
+</script>
+
 </body>
 </html>
