@@ -3201,16 +3201,32 @@ DB.settings.lastBackup=new Date().toISOString();saveToCloud();
 document.getElementById('lastBackup').textContent=new Date().toLocaleString('en-IN');
 status.innerHTML='✅ Success! <a href="https://docs.google.com/spreadsheets" target="_blank" style="color:#67e8f9;text-decoration:underline">Open Sheet →</a>';
 status.style.color='#6ee7b7';toast('✅ Backup sent to Google Sheet!');
+let archUpd=0;
+Object.entries(DB.classes).forEach(([n,c])=>{
+if(!c.stopped)return;
+const sig=archiveSigFor(n);
+if(c.archiveSig===undefined){c.archiveSig=sig;return;}
+if(c.archiveSig!==sig){archiveStoppedBatch(n,true);c.archiveSig=sig;archUpd++;}
+});
+if(archUpd>0){saveToCloud();toast('🔄 '+archUpd+' টা stopped batch-এর archive due আপডেট হচ্ছে');}
 }catch(e){status.innerHTML='❌ Failed! '+e.message;status.style.color='#fca5a5';toast('❌ Backup failed');}
 }
 function openSheetGuide(){
 const scriptCode = `/**
  * ══════════════════════════════════════════════════════════════════════
  *  TuitionPro — Google Apps Script (Sheet Backup + Permanent Archive)
- *  ধাপ ৮ — Archive support version
+ *  v3 — Tab order + Archive due-adjustment
+ *
+ *  Backup-এর পরে sheet tab order হবে:
+ *  Payments → Students → Attendance → Classes → ArchiveIndex →
+ *  ARCHIVE_* (নতুন stop ৬ নম্বর ঘরে বসবে, পুরনো batch ডানে সরে যাবে) →
+ *  RawBackup (সবশেষে)
+ *
+ *  stopped batch-এর due বদলালে অ্যাপ replace:true পাঠায় —
+ *  একই ARCHIVE_ শীট আপডেট হয়, নতুন শীট খোলে না।
  *
  *  Setup: Google Sheet → Extensions → Apps Script → পুরোনো কোড মুছে
- *  এটা পেস্ট করো → Deploy → Manage deployments → ✏️ Edit →
+ *  এটা পেস্ট করো → Save → Deploy → Manage deployments → ✏️ Edit →
  *  Version: New version → Deploy
  *  (নতুন deployment বানাবে না — তাহলে URL বদলে যাবে!)
  * ══════════════════════════════════════════════════════════════════════
@@ -3222,13 +3238,22 @@ var data=JSON.parse(e.postData.contents);
 var ss=SpreadsheetApp.getActiveSpreadsheet();
 
 /* ═══ ARCHIVE MODE — stopped batch-এর permanent backup ═══
-   ARCHIVE_* শীটগুলো কখনো clear/delete/overwrite হয় না */
+   ARCHIVE_* শীট কখনো অটো-clear/delete হয় না। শুধু replace:true
+   (due-adjustment update) এলে একই নামের শীটের ভেতরের ডাটা
+   আপডেট হয় — শীট একই থাকে। */
 if(data.archive){
 var safe=String(data.archiveName||'Batch').replace(/[^\\w\\- ]/g,'').trim().slice(0,90)||'Batch';
 var aName='ARCHIVE_'+safe;
+var as=ss.getSheetByName(aName);
+if(as&&!data.replace){
 var n=2;
-while(ss.getSheetByName(aName)){aName='ARCHIVE_'+safe+'_'+n;n++;}
-var as=ss.insertSheet(aName);
+while(ss.getSheetByName(aName+'_'+n)){n++;}
+as=ss.insertSheet(aName+'_'+n);aName=aName+'_'+n;
+}else if(as&&data.replace){
+as.clear();
+}else{
+as=ss.insertSheet(aName);
+}
 var bundle={};
 try{bundle=JSON.parse(data.raw||'{}');}catch(e2){}
 as.appendRow(['📦 PERMANENT ARCHIVE — STOPPED BATCH (কখনো মুছবে না)']);
@@ -3262,7 +3287,16 @@ Object.keys(s.attendance||{}).forEach(function(dt){as.appendRow([s.name,"'"+dt,s
 });
 var idx=ss.getSheetByName('ArchiveIndex');
 if(!idx){idx=ss.insertSheet('ArchiveIndex');idx.appendRow(['Archive Sheet','Batch','Archived At']);}
-idx.appendRow([aName,data.archiveName||'',data.backupTime||new Date().toISOString()]);
+var lastIdx=idx.getLastRow();
+var found=false;
+if(lastIdx>1){
+var vals=idx.getRange(2,1,lastIdx-1,1).getValues();
+for(var r=0;r<vals.length;r++){
+if(String(vals[r][0])===aName){idx.getRange(r+2,3).setValue(data.backupTime||new Date().toISOString());found=true;break;}
+}
+}
+if(!found)idx.appendRow([aName,data.archiveName||'',data.backupTime||new Date().toISOString()]);
+reorderSheets(ss);
 return ContentService.createTextOutput(JSON.stringify({status:'archived',sheet:aName})).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -3278,7 +3312,6 @@ for(var i=0;i<chunks;i++){
 rawSheet.getRange(i+1,1).setValue('~~'+raw.substring(i*CHUNK,(i+1)*CHUNK));
 }
 rawSheet.getRange(chunks+2,1).setValue('BACKUP_TIME:'+(data.backupTime||new Date().toISOString()));
-
 var sh1=ss.getSheetByName('Students');
 if(!sh1){
 sh1=ss.getSheets()[0];
@@ -3291,7 +3324,6 @@ sh1.appendRow(['SL','Name','Class','Fee','Admission','Mobile','WhatsApp','Instag
 var due=data.dues&&data.dues[s.id]?data.dues[s.id]:{due:0,advance:0,totalPaid:0};
 sh1.appendRow([i+1,s.name,s.class,s.fee,s.admission,s.mobile,s.wa,s.ig,due.due||0,due.advance||0,due.totalPaid||0,s.writeOffs||'']);
 });
-
 var sh2=ss.getSheetByName('Classes');
 if(!sh2) sh2=ss.insertSheet('Classes');
 sh2.clear();
@@ -3302,7 +3334,6 @@ var days=(cfg.days||[]).map(function(d){return ['Sun','Mon','Tue','Wed','Thu','F
 var count=(data.students||[]).filter(function(s){return s.class===name;}).length;
 sh2.appendRow([name,days,cfg.fineAmount||0,cfg.fineEnabled?'Yes':'No',count]);
 });
-
 var sh3=ss.getSheetByName('Payments');
 if(!sh3) sh3=ss.insertSheet('Payments');
 sh3.clear();
@@ -3312,7 +3343,6 @@ sh3.appendRow(['Student','Class','Amount','Date','Note']);
 sh3.appendRow([s.name,s.class,p.amount,p.date,p.note||'']);
 });
 });
-
 var sh4=ss.getSheetByName('Attendance');
 if(!sh4) sh4=ss.insertSheet('Attendance');
 sh4.clear();
@@ -3320,6 +3350,7 @@ sh4.appendRow(['SL','Student Name','Class','Date','Status']);
 (data.attendance||[]).forEach(function(att,i){
 sh4.appendRow([i+1,att.studentName,att.class,"'"+att.date,att.status]);
 });
+reorderSheets(ss);
 return ContentService.createTextOutput(JSON.stringify({status:'success',sheetsUpdated:5})).setMimeType(ContentService.MimeType.JSON);
 }catch(err){
 return ContentService.createTextOutput(JSON.stringify({status:'error',msg:err.toString()})).setMimeType(ContentService.MimeType.JSON);
@@ -3348,6 +3379,39 @@ return ContentService.createTextOutput(JSON.stringify({error:'no-backup'})).setM
 return ContentService.createTextOutput(JSON.stringify({error:err.toString()})).setMimeType(ContentService.MimeType.JSON);
 }
 }
+
+/* ═══ TAB ORDER ═══
+   Backup/archive-এর পরে ট্যাব সাজানো হয়:
+   1 Payments, 2 Students, 3 Attendance, 4 Classes, 5 ArchiveIndex,
+   6..6+n ARCHIVE_* — Stopped At অনুযায়ী: নতুন stop বাঁয়ে (৬ নম্বর ঘরে),
+   পুরনো batch ডানে সরে যায়। RawBackup সবশেষে। */
+function reorderSheets(ss){
+var order=[];
+['Payments','Students','Attendance','Classes','ArchiveIndex'].forEach(function(n){
+var s=ss.getSheetByName(n);if(s)order.push(s);
+});
+var info=[];
+ss.getSheets().forEach(function(s){
+if(String(s.getName()).indexOf('ARCHIVE_')===0){
+var st='',at='';
+try{st=String(s.getRange('B3').getValue()||'');at=String(s.getRange('B4').getValue()||'');}catch(e2){}
+info.push({s:s,st:st,at:at});
+}
+});
+info.sort(function(a,b){
+if(a.st!==b.st)return a.st<b.st?1:-1;
+if(a.at!==b.at)return a.at<b.at?1:-1;
+return 0;
+});
+info.forEach(function(x){order.push(x.s);});
+order.forEach(function(sh,i){
+try{ss.setActiveSheet(sh);ss.moveActiveSheet(i+1);}catch(e3){}
+});
+try{
+var raw=ss.getSheetByName('RawBackup');
+if(raw){ss.setActiveSheet(raw);ss.moveActiveSheet(ss.getNumSheets());}
+}catch(e4){}
+}
 `;;
 
 // ✅ এই লাইনটি < এবং > চিহ্নগুলোকে HTML এর জন্য সেফ করবে, যাতে কোড না কাটে
@@ -3368,7 +3432,7 @@ const guideHtml=`<div style="padding:20px;max-width:600px">
 <pre id="sheetScriptCode" style="background:rgba(0,0,0,0.4);padding:15px;border-radius:8px;font-size:11px;color:#67e8f9;overflow-x:auto;max-height:350px;white-space:pre;border:1px solid var(--glass-border);line-height:1.5;">` + escapedScriptCode + `</pre>
 </div>
 <p style="font-size:12px;color:var(--muted);margin-top:8px">কোড পেস্ট করার পর 💾 Save করো</p>
-<p style="font-size:12px;color:var(--warn-ink);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:8px;padding:10px;margin-top:10px;line-height:1.6">🔄 <b>আগে থেকেই Apps Script সেটআপ করা থাকলে:</b> পুরনো কোড মুছে এই নতুন কোড পেস্ট করো → 💾 Save → Deploy → <b>Manage deployments</b> → ✏️ Edit → Version: <b>New version</b> → Deploy। নতুন deployment বানাতে হবে না — তাহলে তোমার URL বদলে যাবে আর আবার setup করতে হবে। (নতুন কোড ছাড়া Stopped Batch-এর permanent archive কাজ করবে না!)<br>✅ <b>এই কোডটাই সবশেষ ভার্সন</b> — নতুন সব ফিচার (due view, View Stopped, ৩০ দিনের Recycle Bin, class-এ ক্লিক করে students দেখা) শুধু অ্যাপের update; Apps Script আর বদলাতে হবে না।</p>
+<p style="font-size:12px;color:var(--warn-ink);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:8px;padding:10px;margin-top:10px;line-height:1.6">🔄 <b>আগে থেকেই Apps Script সেটআপ করা থাকলে:</b> পুরনো কোড মুছে এই নতুন কোড পেস্ট করো → 💾 Save → Deploy → <b>Manage deployments</b> → ✏️ Edit → Version: <b>New version</b> → Deploy। নতুন deployment বানাতে হবে না — তাহলে তোমার URL বদলে যাবে আর আবার setup করতে হবে। (নতুন কোড ছাড়া Stopped Batch-এর permanent archive কাজ করবে না!)<br>🆕 <b>v3-তে নতুন:</b> Backup-এর পরে sheet tab order ঠিক হবে — Payments → Students → Attendance → Classes → ArchiveIndex → ARCHIVE_* (নতুন stop বাঁয়ে/৬ নম্বর ঘরে, পুরনো batch ডানে) → RawBackup সবশেষে; আর stopped batch-এর due বদলালে পরের Backup-এ শুধু সেই archive sheet-টাই আপডেট হবে। পুরনো কোডে ডাটা নিরাপদ, শুধু এই ফিচারগুলো পাবে না।</p>
 </div>
 <div style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:12px;padding:16px;margin-bottom:14px">
 <h4 style="margin-bottom:8px;color:#a78bfa">🚀 ধাপ ৩: ডিপ্লয় করো</h4>
@@ -4268,11 +4332,12 @@ const c=DB.classes[name];if(!c||c.stopped)return;
 const studs=DB.students.filter(s=>s.class===name);
 const due=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
 const previewTag=stopTagFor(name,todayISO());
-showConfirm('⏸️ Stop Batch',`<b>"${escHtml(name)}"</b> batch stop করবে?<br><br>• পরের মাস থেকে নতুন due আর বাড়বে না<br>• পুরোনো due (₹${due.toLocaleString('en-IN')}) ও সব ডাটা থেকে যাবে<br>• Students ট্যাব থেকে লুকাবে → Stopped Batches-এ দেখাবে<br>• Sheet-এ batch code: <b>"${escHtml(previewTag)}"</b> নামে archive হবে (data find সহজ)<br>• একই নামে নতুন batch বানানো যাবে`,()=>{
+showConfirm('⏸️ Stop Batch',`<b>"${escHtml(name)}"</b> batch stop করবে?<br><br>• পরের মাস থেকে নতুন due আর বাড়বে না<br>• পুরোনো due (₹${due.toLocaleString('en-IN')}) ও সব ডাটা থেকে যাবে<br>• Students ট্যাব থেকে লুকাবে → Stopped Batches-এ দেখাবে<br>• Sheet-এ batch code: <b>"${escHtml(previewTag)}"</b> নামে archive হবে (data find সহজ)<br>• পরে এই batch-এর due বদলালে পরের Backup-এ archive sheet-ও আপডেট হবে<br>• একই নামে নতুন batch বানানো যাবে`,()=>{
 c.stopped=true;c.stoppedAt=todayISO();
 if(!c.baseName)c.baseName=name;
 let finalName=stopTagFor(name,c.stoppedAt);
 if(!retagClass(name,finalName)){let n=2;while(DB.classes[finalName]){finalName=stopTagFor(name,c.stoppedAt)+' '+n;n++;}retagClass(name,finalName);}
+c.archiveSig=archiveSigFor(finalName);
 saveToCloud();renderAll();
 archiveStoppedBatch(finalName);
 toast('⏸️ Batch stopped — batch code: '+finalName);
@@ -4282,13 +4347,19 @@ function restartClass(name){
 const c=DB.classes[name];if(!c||!c.stopped)return;
 if(!Array.isArray(c.stopPeriods))c.stopPeriods=[];
 if(c.stoppedAt)c.stopPeriods.push({from:c.stoppedAt,to:todayISO()});
-c.stopped=false;delete c.stoppedAt;
+c.stopped=false;delete c.stoppedAt;delete c.archiveSig;
 const base=c.baseName;let shown=name;
 if(base&&base!==name&&!DB.classes[base]){if(retagClass(name,base)){shown=base;delete c.baseName;}}
 saveToCloud();renderAll();
 toast('▶️ '+shown+' restarted — বন্ধ সময়ের মাস due-তে গোনা হবে না');
 }
-async function archiveStoppedBatch(name){
+function archiveSigFor(name){
+const studs=DB.students.filter(s=>s.class===name);
+const sig={};
+studs.forEach(s=>{const ps=getPaymentStatus(s);sig[s.id]=ps.totalDue+'|'+ps.totalAdvance+'|'+ps.totalPaid+'|'+(s.payments||[]).length;});
+return JSON.stringify(sig);
+}
+async function archiveStoppedBatch(name,isUpdate){
 const c=DB.classes[name];
 const studs=DB.students.filter(s=>s.class===name);
 const bundle={className:name,classConfig:JSON.parse(JSON.stringify(c)),stoppedAt:c.stoppedAt,students:JSON.parse(JSON.stringify(studs)),archivedAt:new Date().toISOString()};
@@ -4296,11 +4367,11 @@ const url=DB.settings.sheetBackupUrl;
 if(url){
 try{
 const dues={};studs.forEach(s=>{const ps=getPaymentStatus(s);dues[s.id]={due:ps.totalDue,advance:ps.totalAdvance,totalPaid:ps.totalPaid};});
-await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({archive:true,archiveName:name,raw:JSON.stringify(bundle),dues:dues,backupTime:bundle.archivedAt})});
-toast('📦 Sheet-এ permanent archive সেভ হয়েছে');
+await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({archive:true,archiveName:name,raw:JSON.stringify(bundle),dues:dues,backupTime:bundle.archivedAt,replace:!!isUpdate})});
+if(!isUpdate)toast('📦 Sheet-এ permanent archive সেভ হয়েছে');
 }catch(e){toast('⚠️ Archive পাঠানো যায়নি — JSON backup নামিয়ে রাখো');}
 }else{toast('⚠️ Sheet URL নেই — JSON backup নামিয়ে রাখো');}
-if(emailReady()){
+if(!isUpdate&&emailReady()){
 try{const em=DB.settings.email;emailjs.init({publicKey:em.publicKey});
 await emailjs.send(em.serviceId,em.templateId,{to_email:em.toEmail,subject:'📦 Batch Stopped Archive — '+name,message:JSON.stringify(bundle,null,2)});
 }catch(e){console.error('archive email failed',e);}
