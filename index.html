@@ -3210,7 +3210,8 @@ function openSheetGuide(){
 const scriptCode = `/**
  * ══════════════════════════════════════════════════════════════════════
  *  TuitionPro — Google Apps Script (Sheet Backup + Permanent Archive)
- *  v3 — Tab order + Archive due-adjustment
+ *  v3 — Tab order + Archive due-adjustment (+ legacy archive merge:
+ *  ek class = ek archive sheet, purano variant sheet reuse hoy)
  *
  *  Backup-এর পরে sheet tab order হবে:
  *  Payments → Students → Attendance → Classes → ArchiveIndex →
@@ -3247,7 +3248,20 @@ as=ss.insertSheet(aName+'_'+n);aName=aName+'_'+n;
 }else if(as&&data.replace){
 as.clear();
 }else{
-as=ss.insertSheet(aName);
+/* update (replace:true) ese kintu canonical sheet nei —
+   same batch er purano variant (ARCHIVE_x_2 / ARCHIVE_x_date)
+   thakle setai rename kore reuse kori — notun sheet khole na.
+   RULE: ek class = ek archive sheet, joto bar backup korle oi
+   purano sheet-tai update hoy. */
+var legacy=null;
+ss.getSheets().forEach(function(s){
+if(!legacy){
+var nm=String(s.getName());
+if(nm.indexOf('ARCHIVE_'+safe+'_')===0)legacy=s;
+}
+});
+if(legacy){legacy.setName(aName);as=legacy;as.clear();}
+else{as=ss.insertSheet(aName);}
 }
 var bundle={};
 try{bundle=JSON.parse(data.raw||'{}');}catch(e2){}
