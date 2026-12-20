@@ -3201,14 +3201,9 @@ DB.settings.lastBackup=new Date().toISOString();saveToCloud();
 document.getElementById('lastBackup').textContent=new Date().toLocaleString('en-IN');
 status.innerHTML='✅ Success! <a href="https://docs.google.com/spreadsheets" target="_blank" style="color:#67e8f9;text-decoration:underline">Open Sheet →</a>';
 status.style.color='#6ee7b7';toast('✅ Backup sent to Google Sheet!');
-let archUpd=0;
-Object.entries(DB.classes).forEach(([n,c])=>{
-if(!c.stopped)return;
-const sig=archiveSigFor(n);
-if(c.archiveSig===undefined){c.archiveSig=sig;return;}
-if(c.archiveSig!==sig){archiveStoppedBatch(n,true);c.archiveSig=sig;archUpd++;}
-});
-if(archUpd>0){saveToCloud();toast('🔄 '+archUpd+' টা stopped batch-এর archive due আপডেট হচ্ছে');}
+const stoppedAll=Object.entries(DB.classes).filter(([n,c])=>c.stopped);
+stoppedAll.forEach(([n])=>archiveStoppedBatch(n,true));
+if(stoppedAll.length>0)toast('📦 Backup-এর সাথে '+stoppedAll.length+' টা stopped batch-এর archive sheet-ও আপডেট হলো');
 }catch(e){status.innerHTML='❌ Failed! '+e.message;status.style.color='#fca5a5';toast('❌ Backup failed');}
 }
 function openSheetGuide(){
@@ -3432,7 +3427,7 @@ const guideHtml=`<div style="padding:20px;max-width:600px">
 <pre id="sheetScriptCode" style="background:rgba(0,0,0,0.4);padding:15px;border-radius:8px;font-size:11px;color:#67e8f9;overflow-x:auto;max-height:350px;white-space:pre;border:1px solid var(--glass-border);line-height:1.5;">` + escapedScriptCode + `</pre>
 </div>
 <p style="font-size:12px;color:var(--muted);margin-top:8px">কোড পেস্ট করার পর 💾 Save করো</p>
-<p style="font-size:12px;color:var(--warn-ink);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:8px;padding:10px;margin-top:10px;line-height:1.6">🔄 <b>আগে থেকেই Apps Script সেটআপ করা থাকলে:</b> পুরনো কোড মুছে এই নতুন কোড পেস্ট করো → 💾 Save → Deploy → <b>Manage deployments</b> → ✏️ Edit → Version: <b>New version</b> → Deploy। নতুন deployment বানাতে হবে না — তাহলে তোমার URL বদলে যাবে আর আবার setup করতে হবে। (নতুন কোড ছাড়া Stopped Batch-এর permanent archive কাজ করবে না!)<br>🆕 <b>v3-তে নতুন:</b> Backup-এর পরে sheet tab order ঠিক হবে — Payments → Students → Attendance → Classes → ArchiveIndex → ARCHIVE_* (নতুন stop বাঁয়ে/৬ নম্বর ঘরে, পুরনো batch ডানে) → RawBackup সবশেষে; আর stopped batch-এর due বদলালে পরের Backup-এ শুধু সেই archive sheet-টাই আপডেট হবে। পুরনো কোডে ডাটা নিরাপদ, শুধু এই ফিচারগুলো পাবে না।</p>
+<p style="font-size:12px;color:var(--warn-ink);background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.3);border-radius:8px;padding:10px;margin-top:10px;line-height:1.6">🔄 <b>আগে থেকেই Apps Script সেটআপ করা থাকলে:</b> পুরনো কোড মুছে এই নতুন কোড পেস্ট করো → 💾 Save → Deploy → <b>Manage deployments</b> → ✏️ Edit → Version: <b>New version</b> → Deploy। নতুন deployment বানাতে হবে না — তাহলে তোমার URL বদলে যাবে আর আবার setup করতে হবে। (নতুন কোড ছাড়া Stopped Batch-এর permanent archive কাজ করবে না!)<br>🆕 <b>v3-তে নতুন:</b> Backup-এর পরে sheet tab order ঠিক হবে — Payments → Students → Attendance → Classes → ArchiveIndex → ARCHIVE_* (নতুন stop বাঁয়ে/৬ নম্বর ঘরে, পুরনো batch ডানে) → RawBackup সবশেষে; আর প্রতি Backup-এ সব stopped batch-এর archive sheet-ও fresh dues নিয়ে আপডেট হবে (একই শীটের ভেতর বদলায়, নতুন শীট খোলে না)। পুরনো কোডে ডাটা নিরাপদ, শুধু এই ফিচারগুলো পাবে না।</p>
 </div>
 <div style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:12px;padding:16px;margin-bottom:14px">
 <h4 style="margin-bottom:8px;color:#a78bfa">🚀 ধাপ ৩: ডিপ্লয় করো</h4>
@@ -4332,12 +4327,11 @@ const c=DB.classes[name];if(!c||c.stopped)return;
 const studs=DB.students.filter(s=>s.class===name);
 const due=studs.reduce((t,s)=>t+getPaymentStatus(s).totalDue,0);
 const previewTag=stopTagFor(name,todayISO());
-showConfirm('⏸️ Stop Batch',`<b>"${escHtml(name)}"</b> batch stop করবে?<br><br>• পরের মাস থেকে নতুন due আর বাড়বে না<br>• পুরোনো due (₹${due.toLocaleString('en-IN')}) ও সব ডাটা থেকে যাবে<br>• Students ট্যাব থেকে লুকাবে → Stopped Batches-এ দেখাবে<br>• Sheet-এ batch code: <b>"${escHtml(previewTag)}"</b> নামে archive হবে (data find সহজ)<br>• পরে এই batch-এর due বদলালে পরের Backup-এ archive sheet-ও আপডেট হবে<br>• একই নামে নতুন batch বানানো যাবে`,()=>{
+showConfirm('⏸️ Stop Batch',`<b>"${escHtml(name)}"</b> batch stop করবে?<br><br>• পরের মাস থেকে নতুন due আর বাড়বে না<br>• পুরোনো due (₹${due.toLocaleString('en-IN')}) ও সব ডাটা থেকে যাবে<br>• Students ট্যাব থেকে লুকাবে → Stopped Batches-এ দেখাবে<br>• Sheet-এ batch code: <b>"${escHtml(previewTag)}"</b> নামে archive হবে (data find সহজ)<br>• পরে এই batch-এর due বদলালে Backup করলেই archive sheet-ও আপডেট থাকবে<br>• একই নামে নতুন batch বানানো যাবে`,()=>{
 c.stopped=true;c.stoppedAt=todayISO();
 if(!c.baseName)c.baseName=name;
 let finalName=stopTagFor(name,c.stoppedAt);
 if(!retagClass(name,finalName)){let n=2;while(DB.classes[finalName]){finalName=stopTagFor(name,c.stoppedAt)+' '+n;n++;}retagClass(name,finalName);}
-c.archiveSig=archiveSigFor(finalName);
 saveToCloud();renderAll();
 archiveStoppedBatch(finalName);
 toast('⏸️ Batch stopped — batch code: '+finalName);
@@ -4347,17 +4341,11 @@ function restartClass(name){
 const c=DB.classes[name];if(!c||!c.stopped)return;
 if(!Array.isArray(c.stopPeriods))c.stopPeriods=[];
 if(c.stoppedAt)c.stopPeriods.push({from:c.stoppedAt,to:todayISO()});
-c.stopped=false;delete c.stoppedAt;delete c.archiveSig;
+c.stopped=false;delete c.stoppedAt;
 const base=c.baseName;let shown=name;
 if(base&&base!==name&&!DB.classes[base]){if(retagClass(name,base)){shown=base;delete c.baseName;}}
 saveToCloud();renderAll();
 toast('▶️ '+shown+' restarted — বন্ধ সময়ের মাস due-তে গোনা হবে না');
-}
-function archiveSigFor(name){
-const studs=DB.students.filter(s=>s.class===name);
-const sig={};
-studs.forEach(s=>{const ps=getPaymentStatus(s);sig[s.id]=ps.totalDue+'|'+ps.totalAdvance+'|'+ps.totalPaid+'|'+(s.payments||[]).length;});
-return JSON.stringify(sig);
 }
 async function archiveStoppedBatch(name,isUpdate){
 const c=DB.classes[name];
